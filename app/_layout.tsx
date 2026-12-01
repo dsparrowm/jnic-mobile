@@ -136,7 +136,6 @@ export default function RootLayout() {
               name="appraisals"
               options={{ animation: "slide_from_right" }}
             />
-            <Stack.Screen name="unavailable" />
           </Stack>
           <AppAlertHost />
         </AuthGate>

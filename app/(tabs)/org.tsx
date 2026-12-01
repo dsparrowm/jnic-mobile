@@ -9,7 +9,6 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { NIGERIAN_STATES } from "@repo/types";
 import {
   api,
   ApiError,
@@ -22,8 +21,6 @@ import {
   Chip,
   ChipRow,
   EmptyState,
-  Field,
-  GhostButton,
   PrimaryButton,
 } from "@/src/components/ui";
 import { StatusPill } from "@/src/components/premium/controls";
@@ -32,6 +29,10 @@ import { showAppAlert } from "@/src/components/premium/app-alert";
 import { PremiumHeader } from "@/src/components/premium/screen";
 import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
+import {
+  CreateUnitSheet,
+  type CreateKind,
+} from "@/src/components/org/create-unit-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
 import {
   colors,
@@ -40,8 +41,6 @@ import {
   spacing,
   typography,
 } from "@/src/theme/tokens";
-
-type CreateKind = "region" | "state" | "zone" | "district" | "branch" | null;
 
 function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
   return (
@@ -71,19 +70,6 @@ export default function OrgScreen() {
   const [dirLoaded, setDirLoaded] = useState(false);
 
   const [createKind, setCreateKind] = useState<CreateKind>(null);
-  const [regionName, setRegionName] = useState("");
-  const [stateName, setStateName] = useState<string>(NIGERIAN_STATES[0] ?? "");
-  const [stateRegionId, setStateRegionId] = useState("");
-  const [zoneName, setZoneName] = useState("");
-  const [zoneStateId, setZoneStateId] = useState("");
-  const [districtName, setDistrictName] = useState("");
-  const [districtStateId, setDistrictStateId] = useState("");
-  const [districtZoneId, setDistrictZoneId] = useState("");
-  const [branchName, setBranchName] = useState("");
-  const [branchAddress, setBranchAddress] = useState("");
-  const [branchZoneId, setBranchZoneId] = useState("");
-  const [branchDistrictId, setBranchDistrictId] = useState("");
-  const [branchStateId, setBranchStateId] = useState("");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [moveState, setMoveState] = useState<OrgState | null>(null);
@@ -119,30 +105,11 @@ export default function OrgScreen() {
     }
   }
 
-  const zonesForBranch = useMemo(
-    () => allStates.find((s) => s.id === branchStateId)?.zones ?? [],
-    [allStates, branchStateId],
-  );
-
-  const zonesForDistrict = useMemo(
-    () => allStates.find((s) => s.id === districtStateId)?.zones ?? [],
-    [allStates, districtStateId],
-  );
-
-  const districtsForBranch = useMemo(
-    () => zonesForBranch.find((z) => z.id === branchZoneId)?.districts ?? [],
-    [zonesForBranch, branchZoneId],
-  );
-
   const load = useCallback(async () => {
     setError(null);
     try {
       const data = await api.getOrgTree();
       setTree(data);
-      const firstState = data.unassignedStates[0] ?? data.regions[0]?.states[0];
-      setZoneStateId((prev) => prev || firstState?.id || "");
-      setBranchStateId((prev) => prev || firstState?.id || "");
-      setDistrictStateId((prev) => prev || firstState?.id || "");
       try {
         setDirectorates(await api.listDirectorates());
         setDirLoaded(true);
@@ -168,92 +135,6 @@ export default function OrgScreen() {
   function openCreate(kind: CreateKind) {
     setFormError(null);
     setCreateKind(kind);
-  }
-
-  function resetForm() {
-    setCreateKind(null);
-    setRegionName("");
-    setZoneName("");
-    setDistrictName("");
-    setBranchName("");
-    setBranchAddress("");
-    setStateName(NIGERIAN_STATES[0] ?? "");
-    setFormError(null);
-  }
-
-  function requestCloseCreate() {
-    if (busy) return;
-    const dirty =
-      regionName.trim().length > 0 ||
-      zoneName.trim().length > 0 ||
-      districtName.trim().length > 0 ||
-      branchName.trim().length > 0 ||
-      branchAddress.trim().length > 0 ||
-      stateName !== (NIGERIAN_STATES[0] ?? "");
-    if (!dirty) {
-      setCreateKind(null);
-      return;
-    }
-    void (async () => {
-      const discard = await showAppAlert(
-        "Discard changes?",
-        "The organisation details you entered will be lost.",
-        { confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true },
-      );
-      if (discard) resetForm();
-    })();
-  }
-
-  async function submitCreate() {
-    setFormError(null);
-    setBusy(true);
-    try {
-      if (createKind === "region") {
-        if (!regionName.trim()) {
-          setFormError("Region name is required.");
-          return;
-        }
-        await api.createRegion({ name: regionName.trim() });
-      } else if (createKind === "state") {
-        await api.createState({
-          name: stateName,
-          regionId: stateRegionId || undefined,
-        });
-      } else if (createKind === "zone") {
-        if (!zoneName.trim() || !zoneStateId) {
-          setFormError("Zone name and state are required.");
-          return;
-        }
-        await api.createZone({ name: zoneName.trim(), stateId: zoneStateId });
-      } else if (createKind === "district") {
-        if (!districtName.trim() || !districtZoneId) {
-          setFormError("District name and zone are required.");
-          return;
-        }
-        await api.createDistrict({
-          name: districtName.trim(),
-          zoneId: districtZoneId,
-        });
-      } else if (createKind === "branch") {
-        if (!branchName.trim() || !branchStateId) {
-          setFormError("Branch name and state are required.");
-          return;
-        }
-        await api.createBranch({
-          name: branchName.trim(),
-          stateId: branchStateId,
-          zoneId: branchZoneId || undefined,
-          districtId: branchDistrictId || undefined,
-          address: branchAddress.trim() || undefined,
-        });
-      }
-      resetForm();
-      await load();
-    } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Create failed");
-    } finally {
-      setBusy(false);
-    }
   }
 
   function renderBranches(branches: OrgBranch[]) {
@@ -599,216 +480,13 @@ export default function OrgScreen() {
         />
       </BottomSheet>
 
-      <BottomSheet
-        visible={createKind !== null}
-        onClose={requestCloseCreate}
-        scrollable
-      >
-        <SheetHeader
-          title={`Create ${createKind ?? ""}`}
-          subtitle="Add a new unit to the JNIC hierarchy."
-          onClose={requestCloseCreate}
-          closeDisabled={busy}
-        />
-
-        {createKind === "region" ? (
-          <Field
-            label="Region name"
-            value={regionName}
-            onChangeText={setRegionName}
-            placeholder="e.g. National Region"
-          />
-        ) : null}
-
-        {createKind === "state" ? (
-          <>
-            <Text style={styles.label}>Region (optional)</Text>
-            <ChipRow>
-              <Chip
-                label="No region"
-                active={!stateRegionId}
-                onPress={() => setStateRegionId("")}
-              />
-              {tree.regions.map((r) => (
-                <Chip
-                  key={r.id}
-                  label={r.name}
-                  active={stateRegionId === r.id}
-                  onPress={() => setStateRegionId(r.id)}
-                />
-              ))}
-            </ChipRow>
-            <Text style={styles.label}>Nigerian state</Text>
-            <View style={styles.statePicker}>
-              {NIGERIAN_STATES.map((name) => (
-                <Pressable
-                  key={name}
-                  style={[styles.option, stateName === name && styles.optionActive]}
-                  onPress={() => setStateName(name)}
-                >
-                  <Text
-                    style={[
-                      styles.optionText,
-                      stateName === name && styles.optionTextActive,
-                    ]}
-                  >
-                    {name}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        ) : null}
-
-        {createKind === "zone" ? (
-          <>
-            <Text style={styles.label}>Parent state</Text>
-            <ChipRow>
-              {allStates.map((s) => (
-                <Chip
-                  key={s.id}
-                  label={s.name}
-                  active={zoneStateId === s.id}
-                  onPress={() => setZoneStateId(s.id)}
-                />
-              ))}
-            </ChipRow>
-            <Field
-              label="Zone name"
-              value={zoneName}
-              onChangeText={setZoneName}
-              placeholder="e.g. Lagos Central"
-            />
-          </>
-        ) : null}
-
-        {createKind === "district" ? (
-          <>
-            <Text style={styles.label}>Parent state</Text>
-            <ChipRow>
-              {allStates.map((s) => (
-                <Chip
-                  key={s.id}
-                  label={s.name}
-                  active={districtStateId === s.id}
-                  onPress={() => {
-                    setDistrictStateId(s.id);
-                    setDistrictZoneId("");
-                  }}
-                />
-              ))}
-            </ChipRow>
-            <Text style={styles.label}>Parent zone</Text>
-            <ChipRow>
-              {zonesForDistrict.map((z) => (
-                <Chip
-                  key={z.id}
-                  label={z.name}
-                  active={districtZoneId === z.id}
-                  onPress={() => setDistrictZoneId(z.id)}
-                />
-              ))}
-            </ChipRow>
-            <Field
-              label="District name"
-              value={districtName}
-              onChangeText={setDistrictName}
-              placeholder="e.g. Lagos Island"
-            />
-          </>
-        ) : null}
-
-        {createKind === "branch" ? (
-          <>
-            <Text style={styles.label}>State</Text>
-            <ChipRow>
-              {allStates.map((s) => (
-                <Chip
-                  key={s.id}
-                  label={s.name}
-                  active={branchStateId === s.id}
-                  onPress={() => {
-                    setBranchStateId(s.id);
-                    setBranchZoneId("");
-                    setBranchDistrictId("");
-                  }}
-                />
-              ))}
-            </ChipRow>
-            <Text style={styles.label}>Zone (optional)</Text>
-            <ChipRow>
-              <Chip
-                label="No zone"
-                active={!branchZoneId}
-                onPress={() => {
-                  setBranchZoneId("");
-                  setBranchDistrictId("");
-                }}
-              />
-              {zonesForBranch.map((z) => (
-                <Chip
-                  key={z.id}
-                  label={z.name}
-                  active={branchZoneId === z.id}
-                  onPress={() => {
-                    setBranchZoneId(z.id);
-                    setBranchDistrictId("");
-                  }}
-                />
-              ))}
-            </ChipRow>
-            {branchZoneId && districtsForBranch.length > 0 ? (
-              <>
-                <Text style={styles.label}>District (optional)</Text>
-                <ChipRow>
-                  <Chip
-                    label="No district"
-                    active={!branchDistrictId}
-                    onPress={() => setBranchDistrictId("")}
-                  />
-                  {districtsForBranch.map((d) => (
-                    <Chip
-                      key={d.id}
-                      label={d.name}
-                      active={branchDistrictId === d.id}
-                      onPress={() => setBranchDistrictId(d.id)}
-                    />
-                  ))}
-                </ChipRow>
-              </>
-            ) : null}
-            <Field
-              label="Branch name"
-              value={branchName}
-              onChangeText={setBranchName}
-            />
-            <Field
-              label="Address (optional)"
-              value={branchAddress}
-              onChangeText={setBranchAddress}
-            />
-          </>
-        ) : null}
-
-        {formError ? <InlineNotice message={formError} /> : null}
-
-        <View style={styles.modalActions}>
-          <View style={{ flex: 1 }}>
-            <GhostButton
-              label="Cancel"
-              onPress={requestCloseCreate}
-              disabled={busy}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              label="Create"
-              loading={busy}
-              onPress={() => void submitCreate()}
-            />
-          </View>
-        </View>
-      </BottomSheet>
+      <CreateUnitSheet
+        kind={createKind}
+        regions={tree.regions}
+        allStates={allStates}
+        onClose={() => setCreateKind(null)}
+        onCreated={load}
+      />
     </View>
   );
 }
@@ -985,28 +663,5 @@ const styles = StyleSheet.create({
   count: {
     ...typography.caption,
     color: colors.textMuted,
-  },
-  label: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  statePicker: {
-    marginTop: spacing.xs,
-  },
-  option: {
-    paddingVertical: 12,
-    paddingHorizontal: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
-  },
-  optionActive: { backgroundColor: colors.bgSubtle },
-  optionText: { ...typography.body, color: colors.textPrimary },
-  optionTextActive: { fontWeight: "600", color: colors.textPrimary },
-  modalActions: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.lg,
   },
 });

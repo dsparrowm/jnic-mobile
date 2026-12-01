@@ -88,7 +88,7 @@ export function AppAlertHost() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(5, 10, 20, 0.72)",
+    backgroundColor: colors.overlayHeavy,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,

@@ -449,7 +449,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.error,
-    paddingVertical: spacing.sm + 2,
+    minHeight: 48,
+    justifyContent: "center",
     paddingHorizontal: spacing.md,
   },
   returnBtnText: {

@@ -108,7 +108,8 @@ const styles = StyleSheet.create({
   pillText: {
     ...typography.caption,
     fontWeight: "700",
-    textTransform: "capitalize",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
   },
   search: {
     minHeight: 50,

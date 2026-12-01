@@ -554,7 +554,7 @@ async function rawRequest<T>(
     if (err instanceof ApiError) throw err;
     if (err instanceof Error && err.name === "AbortError") throw err;
     throw new ApiError(
-      "Can't reach the API from this browser. Sign in on Expo Go on your phone, or allow http://localhost:8081 on the API (CORS).",
+      "Can't reach the server. Check your internet connection and try again.",
       0,
     );
   }

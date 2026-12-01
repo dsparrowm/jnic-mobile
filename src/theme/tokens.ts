@@ -33,6 +33,8 @@ export const colors = {
   info: "#93C5FD",
   infoSoft: "rgba(37, 99, 235, 0.20)",
   overlay: "rgba(4, 8, 26, 0.62)",
+  /** Heavier scrim for blocking confirmation dialogs. */
+  overlayHeavy: "rgba(4, 8, 26, 0.72)",
   navyGlow: "rgba(22, 36, 75, 0.90)",
   whiteGlow: "rgba(233, 237, 247, 0.06)",
   previewBackdrop: "#04081A",
