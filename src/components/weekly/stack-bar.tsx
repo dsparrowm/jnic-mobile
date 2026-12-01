@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   back: {
-    width: 40,
-    height: 40,
+    width: 48,
+    height: 48,
     marginLeft: -spacing.xs,
     alignItems: "center",
     justifyContent: "center",

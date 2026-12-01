@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   buttonNavy: {
-    backgroundColor: "rgba(255,255,255,0.08)",
+    backgroundColor: colors.whiteGlow,
   },
   pressed: {
     opacity: 0.85,

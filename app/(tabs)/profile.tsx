@@ -10,6 +10,7 @@ import {
   ProfileSection,
 } from "@/src/components/profile/profile-section";
 import { ScreenErrorState, ScreenSkeleton } from "@/src/components/premium/states";
+import { showAppAlert } from "@/src/components/premium/app-alert";
 import { api, ApiError, type UserRecord } from "@/src/lib/api";
 import { buildAssignmentView } from "@/src/lib/assignment";
 import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
@@ -49,6 +50,12 @@ export default function ProfileScreen() {
   const { uploading, previewUri, pickAndUpload } = useProfilePicture(loadProfile);
 
   async function onLogout() {
+    const confirmed = await showAppAlert(
+      "Sign out of JNLOP?",
+      "You will need your email and password to sign back in.",
+      { confirmLabel: "Sign out", cancelLabel: "Cancel", destructive: true },
+    );
+    if (!confirmed) return;
     setBusy(true);
     try {
       await signOut();

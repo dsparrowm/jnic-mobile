@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     package: "org.jnic.jnlop",
-    predictiveBackGestureEnabled: false,
+    predictiveBackGestureEnabled: true,
     softwareKeyboardLayoutMode: "resize",
   },
   androidStatusBar: {

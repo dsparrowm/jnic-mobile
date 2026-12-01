@@ -241,6 +241,8 @@ export default function SummariesScreen() {
               })()}
               {canFile(item) ? (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="File B4 summary"
                   onPress={() => openFiling(item)}
                   style={styles.fileBtn}
                 >
@@ -400,7 +402,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     marginTop: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    minHeight: 48,
+    justifyContent: "center",
     borderRadius: radius.md,
     backgroundColor: colors.gold,
   },
