@@ -4,11 +4,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "JNLOP",
   slug: "jnic-mobile",
-  version: "0.1.0",
+  version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "jnlop",
   userInterfaceStyle: "dark",
+  backgroundColor: "#04081A",
   runtimeVersion: {
     policy: "appVersion",
   },
@@ -29,10 +30,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "org.jnic.jnlop",
     predictiveBackGestureEnabled: true,
     softwareKeyboardLayoutMode: "resize",
-  },
-  androidStatusBar: {
-    barStyle: "light-content",
-    backgroundColor: "#070D1F",
+    blockedPermissions: [
+      "android.permission.CAMERA",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
   },
   web: {
     bundler: "metro",
@@ -44,6 +48,36 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-secure-store",
     "expo-dev-client",
     "expo-updates",
+    "expo-system-ui",
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/images/android-icon-monochrome.png",
+        color: "#C9A050",
+        defaultChannel: "default",
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission:
+          "Allow JNLOP to access your photo library so you can choose a profile picture.",
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
+    ...(process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+      ? [
+          [
+            "@sentry/react-native",
+            {
+              organization: process.env.SENTRY_ORG,
+              project: process.env.SENTRY_PROJECT,
+              url: "https://sentry.io/",
+            },
+          ] as [string, { organization: string; project: string; url: string }],
+        ]
+      : []),
     [
       "expo-build-properties",
       {
@@ -57,6 +91,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: "./assets/images/splash-icon.png",
         resizeMode: "contain",
+        imageWidth: 280,
         backgroundColor: "#0D1B3E",
       },
     ],

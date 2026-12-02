@@ -33,6 +33,7 @@ import {
   isZonalPastor,
 } from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
+import { useWeeklyOutbox } from "@/src/hooks/use-weekly-outbox";
 import { PrimaryButton } from "@/src/components/ui";
 import { StatusPill } from "@/src/components/premium/controls";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
@@ -78,6 +79,7 @@ export default function WeeklyIndexScreen() {
   const [error, setError] = useState<string | null>(null);
   const [branchKnown, setBranchKnown] = useState(true);
   const [forwarding, setForwarding] = useState(false);
+  const outbox = useWeeklyOutbox(user?.id);
 
   const canSubmit = canSubmitWeekly(user);
   const isAdmin = user?.role === "ADMIN";
@@ -255,6 +257,16 @@ export default function WeeklyIndexScreen() {
             <SurfaceCard style={styles.weekCard}>
               <WeekPicker weekOf={weekOf} onChange={setWeekOf} />
             </SurfaceCard>
+          ) : null}
+          {outbox.items.length > 0 ? (
+            <InlineNotice
+              tone={outbox.failedCount > 0 ? "error" : "warning"}
+              message={
+                outbox.failedCount > 0
+                  ? `${outbox.failedCount} saved report${outbox.failedCount === 1 ? "" : "s"} need${outbox.failedCount === 1 ? "s" : ""} review before sending.`
+                  : `${outbox.pendingCount} report${outbox.pendingCount === 1 ? " is" : "s are"} saved on this device and will send automatically.`
+              }
+            />
           ) : null}
           {error ? <InlineNotice message={error} /> : null}
           {loading ? <ScreenSkeleton /> : null}

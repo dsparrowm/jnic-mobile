@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -15,30 +15,16 @@ import { InlineNotice } from "@/src/components/premium/states";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
+import {
+  saveWeeklyReportDraft,
+  type WeeklyDraftValues,
+  type WeeklyReportDraft,
+} from "@/src/lib/weekly-offline";
 import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
 
 export type WeeklyFormValues = WeeklyReportInput;
 
-type DraftValues = {
-  serviceDate: string;
-  menCount: string;
-  womenCount: string;
-  youthCount: string;
-  childrenCount: string;
-  midweekAttendance: string;
-  firstTimeVisitors: string;
-  newConverts: string;
-  followUpVisits: string;
-  unitsActive: string;
-  outreachHeld: string;
-  tithe: string;
-  offering: string;
-  other: string;
-  noServiceNote: string;
-  pastoralIssues: string;
-  prayerRequests: string;
-  nextWeekPlans: string;
-};
+type DraftValues = WeeklyDraftValues;
 
 function toDraft(
   report: WeeklyReportRecord | null | undefined,
@@ -108,6 +94,9 @@ export function WeeklyReportFields({
   loading,
   error,
   onSubmit,
+  draftUserId,
+  draftWeekOf,
+  initialDraft,
 }: {
   existingReport?: WeeklyReportRecord | null;
   defaultServiceDate: string;
@@ -116,30 +105,51 @@ export function WeeklyReportFields({
   loading?: boolean;
   error?: string | null;
   onSubmit: (values: WeeklyFormValues) => Promise<void>;
+  draftUserId?: string;
+  draftWeekOf?: string;
+  initialDraft?: WeeklyReportDraft | null;
 }) {
   const locked = existingReport ? !existingReport.editable : false;
   const [values, setValues] = useState<DraftValues>(() =>
-    toDraft(existingReport, defaultServiceDate),
+    initialDraft?.values ?? toDraft(existingReport, defaultServiceDate),
   );
   const [activeUnitIds, setActiveUnitIds] = useState<string[]>(
-    () => existingReport?.attendance?.activeUnitIds ?? [],
+    () =>
+      initialDraft?.activeUnitIds ??
+      existingReport?.attendance?.activeUnitIds ??
+      [],
   );
   const toggleUnit = (id: string) =>
     setActiveUnitIds((current) =>
       current.includes(id) ? current.filter((u) => u !== id) : [...current, id],
     );
-  const [noService, setNoService] = useState(() =>
-    Boolean(existingReport?.noServiceNote),
+  const [noService, setNoService] = useState(
+    () => initialDraft?.noService ?? Boolean(existingReport?.noServiceNote),
   );
   const [dateOpen, setDateOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const initialSnapshotRef = useRef(
+    JSON.stringify({ values, activeUnitIds, noService }),
+  );
 
   useEffect(() => {
-    setValues(toDraft(existingReport, defaultServiceDate));
-    setNoService(Boolean(existingReport?.noServiceNote));
-    setFormError(null);
-  }, [existingReport, defaultServiceDate]);
+    if (!draftUserId || !draftWeekOf || locked) return;
+    const snapshot = { values, activeUnitIds, noService };
+    if (JSON.stringify(snapshot) === initialSnapshotRef.current) return;
+    void saveWeeklyReportDraft(draftUserId, draftWeekOf, {
+      ...snapshot,
+      updatedAt: new Date().toISOString(),
+    });
+  }, [
+    activeUnitIds,
+    draftUserId,
+    draftWeekOf,
+    initialSnapshotRef,
+    locked,
+    noService,
+    values,
+  ]);
 
   const weekOf = values.serviceDate ? computeWeekOf(values.serviceDate) : "";
   const weekDays = useMemo(

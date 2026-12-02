@@ -16,6 +16,9 @@ import {
 } from "@expo-google-fonts/fraunces";
 import { AuthProvider, useAuth } from "@/src/lib/session";
 import { AppAlertHost } from "@/src/components/premium/app-alert";
+import { AppErrorBoundary } from "@/src/components/premium/error-boundary";
+import { WeeklyOutboxSync } from "@/src/components/weekly/outbox-sync";
+import { PushRegistration } from "@/src/components/push-registration";
 import { colors } from "@/src/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -55,11 +58,19 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
+    if (!loading) {
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }
+  }, [loading]);
+
+  useEffect(() => {
     if (loading) return;
-    const inAuthGroup = segments[0] === "login";
-    if (!user && !inAuthGroup) {
+    const publicRoute = ["login", "forgot-password", "onboard", "reset-password"].includes(
+      String(segments[0]),
+    );
+    if (!user && !publicRoute) {
       router.replace("/login");
-    } else if (user && inAuthGroup) {
+    } else if (user && segments[0] === "login") {
       router.replace("/");
     }
   }, [user, loading, segments, router]);
@@ -94,52 +105,50 @@ export default function RootLayout() {
   });
   const fontsReady = fontsLoaded || Boolean(fontError);
 
-  useEffect(() => {
-    if (fontsReady) {
-      void SplashScreen.hideAsync().catch(() => undefined);
-    }
-  }, [fontsReady]);
-
   if (!fontsReady) return null;
 
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <PhonePreview>
-        <AuthGate>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bgBase },
-              animation: "fade",
-            }}
-          >
-            <Stack.Screen name="login" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="notifications"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="directorates/[id]"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="moves"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="cases"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="appraisals"
-              options={{ animation: "slide_from_right" }}
-            />
-          </Stack>
-          <AppAlertHost />
-        </AuthGate>
-      </PhonePreview>
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <PhonePreview>
+          <AuthGate>
+            <WeeklyOutboxSync />
+            <PushRegistration />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.bgBase },
+                animation: "fade",
+              }}
+            >
+              <Stack.Screen name="login" />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="notifications"
+                options={{ animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="directorates/[id]"
+                options={{ animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="moves"
+                options={{ animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="cases"
+                options={{ animation: "slide_from_right" }}
+              />
+              <Stack.Screen
+                name="appraisals"
+                options={{ animation: "slide_from_right" }}
+              />
+            </Stack>
+            <AppAlertHost />
+          </AuthGate>
+        </PhonePreview>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }

@@ -531,6 +531,8 @@ function isPublicApiPath(path: string): boolean {
   return false;
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+
 async function rawRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -542,8 +544,25 @@ async function rawRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
+  const timeoutController = new AbortController();
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    timeoutController.abort();
+  }, DEFAULT_REQUEST_TIMEOUT_MS);
+  const abortFromCaller = () => timeoutController.abort();
+  if (options.signal?.aborted) {
+    timeoutController.abort();
+  } else {
+    options.signal?.addEventListener("abort", abortFromCaller, { once: true });
+  }
+
   try {
-    const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+    const res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      signal: timeoutController.signal,
+    });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new ApiError(formatApiErrorMessage(body, res.statusText), res.status);
@@ -552,11 +571,22 @@ async function rawRequest<T>(
     return res.json() as Promise<T>;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (err instanceof Error && err.name === "AbortError") throw err;
+    if (err instanceof Error && err.name === "AbortError") {
+      if (timedOut) {
+        throw new ApiError(
+          "The server is taking too long to respond. It may be waking up — please try again.",
+          0,
+        );
+      }
+      throw err;
+    }
     throw new ApiError(
       "Can't reach the server. Check your internet connection and try again.",
       0,
     );
+  } finally {
+    clearTimeout(timeout);
+    options.signal?.removeEventListener("abort", abortFromCaller);
   }
 }
 
@@ -637,7 +667,40 @@ export const api = {
       body: JSON.stringify({ refreshToken }),
     }),
 
+  forgotPassword: (email: string) =>
+    request<{ accepted: true }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  validateOnboarding: (token: string) =>
+    request<{
+      valid: boolean;
+      email: string;
+      name: string;
+      expiresAt: string;
+    }>(`/onboarding/validate/${encodeURIComponent(token)}`),
+
+  completeOnboarding: (token: string, password: string) =>
+    request<AuthResponse>("/onboarding/complete", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
+
   getMe: () => request<UserRecord>("/users/me"),
+
+  registerPushDevice: (token: string, platform: string) =>
+    request("/notifications/devices", {
+      method: "POST",
+      body: JSON.stringify({ token, platform }),
+    }),
+
+  unregisterPushDevice: (token: string) =>
+    request<{ removed: boolean }>(
+      `/notifications/devices/${encodeURIComponent(token)}`,
+      { method: "DELETE" },
+    ),
+
 
   presignProfilePicture: (data: {
     contentType: "image/jpeg" | "image/png";

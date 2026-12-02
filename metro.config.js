@@ -1,5 +1,6 @@
 const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
+const { withSentryConfig } = require("@sentry/react-native/metro");
 
 const projectRoot = __dirname;
 // Vendored copy of jnic-management/packages/types/src so EAS builds are self-contained.
@@ -27,4 +28,4 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
-module.exports = config;
+module.exports = withSentryConfig(config);

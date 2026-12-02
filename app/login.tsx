@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ApiError } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
@@ -19,6 +20,7 @@ import { colors, spacing, typography } from "@/src/theme/tokens";
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const windowHeightRef = useRef(windowHeight);
@@ -191,6 +193,16 @@ export default function LoginScreen() {
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
 
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Forgot password"
+              hitSlop={8}
+              onPress={() => router.push("/forgot-password")}
+              style={styles.forgotButton}
+            >
+              <Text style={styles.forgotText}>Forgot password?</Text>
+            </Pressable>
+
             <PrimaryButton
               label="Sign in"
               onPress={() => void onSubmit()}
@@ -275,6 +287,15 @@ const styles = StyleSheet.create({
     ...typography.footnote,
     fontWeight: "600",
     color: colors.gold,
+  },
+  forgotButton: {
+    alignSelf: "flex-end",
+    marginTop: -spacing.xs,
+  },
+  forgotText: {
+    ...typography.footnote,
+    color: colors.textOnNavyMuted,
+    textDecorationLine: "underline",
   },
   error: {
     ...typography.footnote,

@@ -24,6 +24,7 @@ type AuthState = {
   loading: boolean;
   isHq: boolean;
   signIn: (email: string, password: string) => Promise<AuthResponse>;
+  acceptSession: (session: AuthResponse) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
 };
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const mountedRef = useRef(false);
+  const bootstrapIdRef = useRef(0);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -85,12 +87,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const bootstrap = useCallback(async () => {
+    const bootstrapId = ++bootstrapIdRef.current;
+    const isCurrent = () =>
+      mountedRef.current && bootstrapIdRef.current === bootstrapId;
+    const [stored, refreshToken] = await Promise.all([
+      getStoredUser(),
+      getRefreshToken(),
+    ]);
+
+    if (stored && refreshToken) {
+      if (isCurrent()) setUser(stored);
+      void (async () => {
+        const restored = await restoreSession();
+        if (!isCurrent()) return;
+        setUser(restored);
+        if (restored) void refreshUser();
+      })();
+      return;
+    }
+
     const restored = await restoreSession();
-    if (mountedRef.current) {
+    if (isCurrent()) {
       setUser(restored);
     }
     if (restored) {
-      await refreshUser();
+      void refreshUser();
     }
   }, [refreshUser]);
 
@@ -127,6 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    bootstrapIdRef.current += 1;
     const session = await api.login(email.trim().toLowerCase(), password);
     await saveSession(session);
     if (mountedRef.current) {
@@ -135,7 +157,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return session;
   }, []);
 
+  const acceptSession = useCallback(async (session: AuthResponse) => {
+    bootstrapIdRef.current += 1;
+    await saveSession(session);
+    if (mountedRef.current) setUser(session.user);
+  }, []);
+
   const signOut = useCallback(async () => {
+    bootstrapIdRef.current += 1;
     const refreshToken = await getRefreshToken();
     try {
       if (refreshToken) await api.logout(refreshToken);
@@ -152,10 +181,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       isHq: isHqUser(user),
       signIn,
+      acceptSession,
       signOut,
       refreshUser,
     }),
-    [user, loading, signIn, signOut, refreshUser],
+    [user, loading, signIn, acceptSession, signOut, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
