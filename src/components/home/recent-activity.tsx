@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NotificationRecord } from "@repo/types";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 function formatActivityDate(value: string) {
   const date = new Date(value);
@@ -22,13 +23,14 @@ export function RecentActivity({
   onItemPress?: (item: NotificationRecord) => void;
   onSeeAllPress?: () => void;
 }) {
+  const { palette } = useTheme();
   return (
     <View>
       <View style={styles.header}>
-        <Text style={styles.section}>Recent activity</Text>
+        <Text style={[styles.section, { color: palette.textMuted }]}>Recent activity</Text>
         <View style={styles.headerRight}>
           {unreadCount > 0 ? (
-            <Text style={styles.unread}>{unreadCount} unread</Text>
+            <Text style={[styles.unread, { color: palette.info }]}>{unreadCount} unread</Text>
           ) : null}
           {onSeeAllPress ? (
             <Pressable
@@ -36,23 +38,23 @@ export function RecentActivity({
               onPress={onSeeAllPress}
               hitSlop={8}
             >
-              <Text style={styles.seeAll}>See all</Text>
+              <Text style={[styles.seeAll, { color: palette.goldText }]}>See all</Text>
             </Pressable>
           ) : null}
         </View>
       </View>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: palette.bgSurface }]}>
         {items.length === 0 ? (
           <View style={styles.empty}>
-            <View style={styles.emptyIcon}>
+            <View style={[styles.emptyIcon, { backgroundColor: palette.bgSubtle }]}>
               <Ionicons
                 name="notifications-outline"
                 size={20}
-                color={colors.textMuted}
+                color={palette.textMuted}
               />
             </View>
-            <Text style={styles.emptyTitle}>No recent activity</Text>
-            <Text style={styles.emptyBody}>
+            <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>No recent activity</Text>
+            <Text style={[styles.emptyBody, { color: palette.textMuted }]}>
               Feedback and report forwarding updates will appear here.
             </Text>
           </View>
@@ -62,22 +64,26 @@ export function RecentActivity({
               <>
                 <View style={styles.timeline}>
                   <View
-                    style={[styles.dot, !item.readAt && styles.dotUnread]}
+                    style={[
+                      styles.dot,
+                      { backgroundColor: palette.border },
+                      !item.readAt && { backgroundColor: palette.gold },
+                    ]}
                   />
                   {index < items.length - 1 ? (
-                    <View style={styles.line} />
+                    <View style={[styles.line, { backgroundColor: palette.borderSubtle }]} />
                   ) : null}
                 </View>
                 <View style={styles.copy}>
                   <View style={styles.titleRow}>
-                    <Text style={styles.title} numberOfLines={1}>
+                    <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={1}>
                       {item.title}
                     </Text>
-                    <Text style={styles.date}>
+                    <Text style={[styles.date, { color: palette.textMuted }]}>
                       {formatActivityDate(item.createdAt)}
                     </Text>
                   </View>
-                  <Text style={styles.body} numberOfLines={2}>
+                  <Text style={[styles.body, { color: palette.textMuted }]} numberOfLines={2}>
                     {item.body}
                   </Text>
                 </View>
@@ -91,7 +97,7 @@ export function RecentActivity({
                 onPress={() => onItemPress(item)}
                 style={({ pressed }) => [
                   styles.row,
-                  index < items.length - 1 && styles.divider,
+                  index < items.length - 1 && [styles.divider, { borderBottomColor: palette.borderSubtle }],
                   pressed && { opacity: 0.85 },
                 ]}
               >
@@ -102,7 +108,10 @@ export function RecentActivity({
                 key={item.id}
                 accessible
                 accessibilityLabel={`${item.readAt ? "" : "Unread. "}${item.title}. ${item.body}`}
-                style={[styles.row, index < items.length - 1 && styles.divider]}
+                style={[
+                  styles.row,
+                  index < items.length - 1 && [styles.divider, { borderBottomColor: palette.borderSubtle }],
+                ]}
               >
                 {row}
               </View>

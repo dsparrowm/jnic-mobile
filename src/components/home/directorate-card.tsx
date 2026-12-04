@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { api, type AuthUser } from "@/src/lib/api";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 const OFFICE_LABELS: Record<string, string> = {
   DIRECTOR: "Director",
@@ -20,6 +21,7 @@ export function DirectorateCard({ user }: { user: AuthUser }) {
   const router = useRouter();
   const directorate = user.directorate;
   const [dueCount, setDueCount] = useState<number | null>(null);
+  const { palette } = useTheme();
 
   useEffect(() => {
     if (!directorate) return;
@@ -42,22 +44,22 @@ export function DirectorateCard({ user }: { user: AuthUser }) {
           style={styles.row}
           onPress={() => router.push("/weekly/duties" as never)}
         >
-          <View style={styles.icon}>
-            <Ionicons name="layers-outline" size={18} color={colors.goldText} />
+          <View style={[styles.icon, { backgroundColor: palette.navyMuted }]}>
+            <Ionicons name="layers-outline" size={18} color={palette.goldText} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{directorate.directorateName}</Text>
-            <Text style={styles.detail} numberOfLines={2}>
+            <Text style={[styles.title, { color: palette.textPrimary }]}>{directorate.directorateName}</Text>
+            <Text style={[styles.detail, { color: palette.textMuted }]} numberOfLines={2}>
               {seat}
               {desk}
             </Text>
             {dueCount !== null && dueCount > 0 ? (
-              <Text style={styles.due}>
+              <Text style={[styles.due, { color: palette.goldText }]}>
                 {dueCount} report{dueCount === 1 ? "" : "s"} due from you
               </Text>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
         </Pressable>
       </SurfaceCard>
     </>

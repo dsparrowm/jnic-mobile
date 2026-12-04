@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import type { AuthUser } from "@/src/lib/api";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 function ManageRow({
   icon,
@@ -16,18 +17,19 @@ function ManageRow({
   detail: string;
   onPress: () => void;
 }) {
+  const { palette } = useTheme();
   return (
     <Pressable style={styles.manageRow} onPress={onPress}>
-      <View style={styles.manageIcon}>
-        <Ionicons name={icon} size={18} color={colors.goldText} />
+      <View style={[styles.manageIcon, { backgroundColor: palette.navyMuted }]}>
+        <Ionicons name={icon} size={18} color={palette.goldText} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.manageTitle}>{title}</Text>
-        <Text style={styles.manageDetail} numberOfLines={2}>
+        <Text style={[styles.manageTitle, { color: palette.textPrimary }]}>{title}</Text>
+        <Text style={[styles.manageDetail, { color: palette.textMuted }]} numberOfLines={2}>
           {detail}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
     </Pressable>
   );
 }
@@ -87,6 +89,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
     discipline: user.hrPersonnel === true,
     appraisals: user.hrPersonnel === true,
   };
+  const { palette } = useTheme();
   const rows: Row[] = [
     ...(access.personnel ? PERSONNEL_ROWS : []),
     ...(access.welfare || access.discipline ? [CASES_ROW] : []),
@@ -100,7 +103,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
       <SurfaceCard style={styles.manageCard}>
         {rows.map((row, idx) => (
           <View key={row.href}>
-            {idx > 0 ? <View style={styles.rowDivider} /> : null}
+            {idx > 0 ? <View style={[styles.rowDivider, { backgroundColor: palette.border }]} /> : null}
             <ManageRow
               icon={row.icon}
               title={row.title}

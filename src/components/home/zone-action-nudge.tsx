@@ -5,6 +5,7 @@ import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { rollupLabel, rollupTone } from "@/src/components/weekly/status";
 import { colors, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 function zoneNudgeCopy(zone: ZoneSummaryResponse) {
   const { summary, rollup } = zone;
@@ -62,6 +63,7 @@ export function ZoneActionNudge({
   onPress: () => void;
 }) {
   const copy = zoneNudgeCopy(zone);
+  const { palette } = useTheme();
 
   return (
     <Pressable
@@ -74,13 +76,13 @@ export function ZoneActionNudge({
           <View style={styles.copy}>
             <View style={styles.top}>
               <StatusPill label={copy.pill} tone={copy.tone} />
-              <Text style={styles.title}>{copy.title}</Text>
+              <Text style={[styles.title, { color: palette.textPrimary }]}>{copy.title}</Text>
             </View>
-            <Text style={styles.meta}>{copy.meta}</Text>
+            <Text style={[styles.meta, { color: palette.textMuted }]}>{copy.meta}</Text>
           </View>
           <View style={styles.trailing}>
-            <Text style={styles.action}>Reports</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            <Text style={[styles.action, { color: palette.textMuted }]}>Reports</Text>
+            <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
           </View>
         </View>
       </SurfaceCard>

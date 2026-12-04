@@ -188,7 +188,7 @@ export default function ProfileScreen() {
                   />
                 ) : null}
                 {assignment.footnote ? (
-                  <Text style={styles.assignmentFootnote}>
+                  <Text style={[styles.assignmentFootnote, { color: palette.textMuted }]}>
                     {assignment.footnote}
                   </Text>
                 ) : null}
@@ -227,7 +227,7 @@ export default function ProfileScreen() {
               />
             </ProfileSection>
 
-            <Text style={styles.footer}>JNLOP · v{appVersion}</Text>
+            <Text style={[styles.footer, { color: palette.textMuted }]}>JNLOP · v{appVersion}</Text>
           </View>
         ) : null}
       </ScrollView>

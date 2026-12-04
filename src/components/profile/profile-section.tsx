@@ -3,6 +3,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { colors, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 export function ProfileSection({
   title,
@@ -11,9 +12,10 @@ export function ProfileSection({
   title: string;
   children: ReactNode;
 }) {
+  const { palette } = useTheme();
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>{title}</Text>
+      <Text style={[styles.label, { color: palette.textMuted }]}>{title}</Text>
       <SurfaceCard style={styles.card}>{children}</SurfaceCard>
     </View>
   );
@@ -28,10 +30,17 @@ export function ProfileInfoRow({
   value: string;
   last?: boolean;
 }) {
+  const { palette } = useTheme();
   return (
-    <View style={[styles.infoRow, last && styles.lastRow]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View
+      style={[
+        styles.infoRow,
+        { borderBottomColor: palette.borderSubtle },
+        last && styles.lastRow,
+      ]}
+    >
+      <Text style={[styles.infoLabel, { color: palette.textMuted }]}>{label}</Text>
+      <Text style={[styles.infoValue, { color: palette.textPrimary }]}>{value}</Text>
     </View>
   );
 }
@@ -47,21 +56,29 @@ export function ProfileLinkRow({
   destructive?: boolean;
   last?: boolean;
 }) {
+  const { palette } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
         styles.linkRow,
+        { borderBottomColor: palette.borderSubtle },
         last && styles.lastRow,
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.linkLabel, destructive && styles.destructive]}>
+      <Text
+        style={[
+          styles.linkLabel,
+          { color: palette.textPrimary },
+          destructive && { color: palette.error },
+        ]}
+      >
         {label}
       </Text>
       {!destructive ? (
-        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
       ) : null}
     </Pressable>
   );

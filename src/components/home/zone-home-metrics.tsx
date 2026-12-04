@@ -7,6 +7,7 @@ import type {
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 function MetricCell({
   label,
@@ -19,6 +20,7 @@ function MetricCell({
   money?: boolean;
   currency?: string;
 }) {
+  const { palette } = useTheme();
   const display =
     value == null
       ? "—"
@@ -27,9 +29,13 @@ function MetricCell({
         : formatCount(value);
 
   return (
-    <View style={styles.cell}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.cell, { backgroundColor: palette.bgSubtle }]}>
+      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
+      <Text
+        style={[styles.value, { color: palette.textPrimary }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {display}
       </Text>
     </View>
@@ -46,10 +52,11 @@ export function ScopeHomeMetrics({
   finance: WeeklyReportFinance;
 }) {
   const currency = finance.currency;
+  const { palette } = useTheme();
 
   return (
     <View style={styles.root}>
-      <Text style={styles.section}>{section}</Text>
+      <Text style={[styles.section, { color: palette.textMuted }]}>{section}</Text>
       <SurfaceCard style={styles.card}>
         <View style={styles.row}>
           <MetricCell label="Men" value={attendance.menCount} />
@@ -57,7 +64,7 @@ export function ScopeHomeMetrics({
           <MetricCell label="Youth" value={attendance.youthCount} />
           <MetricCell label="Children" value={attendance.childrenCount} />
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: palette.borderSubtle }]} />
         <View style={styles.row}>
           <MetricCell label="Tithe" value={finance.tithe} money currency={currency} />
           <MetricCell
