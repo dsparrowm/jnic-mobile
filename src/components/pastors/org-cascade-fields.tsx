@@ -6,7 +6,9 @@ import {
   type OrgState,
 } from "@/src/lib/api";
 import { Chip, ChipRow } from "@/src/components/ui";
-import { spacing, typography, colors } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function formatRole(role: string) {
   return role
@@ -41,6 +43,7 @@ export function OrgCascadeFields({
   value: OrgForm;
   onChange: (next: OrgForm) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const zones = useMemo(() => {
     const state = orgTree.find((s) => s.id === value.stateId);
     return state?.zones ?? [];
@@ -306,9 +309,9 @@ export function OrgCascadeFields({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   fieldCaption: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

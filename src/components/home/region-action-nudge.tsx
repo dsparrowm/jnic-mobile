@@ -4,7 +4,9 @@ import { RollupStatus, formatWeekEndingLabel, type RegionSummaryResponse } from 
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { rollupLabel, rollupTone } from "@/src/components/weekly/status";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function regionNudgeCopy(region: RegionSummaryResponse) {
   const weekLabel = formatWeekEndingLabel(region.weekOf);
@@ -55,6 +57,7 @@ export function RegionActionNudge({
   region: RegionSummaryResponse;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const copy = regionNudgeCopy(region);
 
   return (
@@ -74,7 +77,7 @@ export function RegionActionNudge({
           </View>
           <View style={styles.trailing}>
             <Text style={styles.action}>Reports</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+            <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
           </View>
         </View>
       </SurfaceCard>
@@ -82,7 +85,7 @@ export function RegionActionNudge({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     padding: spacing.md,
   },
@@ -104,12 +107,12 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   trailing: {
     flexDirection: "row",
@@ -118,7 +121,7 @@ const styles = StyleSheet.create({
   },
   action: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     fontWeight: "600",
   },
 });

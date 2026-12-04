@@ -24,7 +24,9 @@ import { MonthPicker, StatusPill } from "@/src/components/premium/controls";
 import { PremiumHeader } from "@/src/components/premium/screen";
 import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { formatCount, formatMoney, humanizeStatus } from "@/src/lib/format";
-import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const MONTH_NAMES = [
   "January",
@@ -42,6 +44,7 @@ const MONTH_NAMES = [
 ];
 
 export default function SummariesScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const now = new Date();
   const router = useRouter();
   const { user } = useAuth();
@@ -186,7 +189,7 @@ export default function SummariesScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
+              tintColor={palette.gold}
             />
           }
           ListEmptyComponent={
@@ -301,10 +304,10 @@ export default function SummariesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingTop: spacing.xs,
   },
@@ -313,34 +316,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.sm,
   },
   monthCenter: { alignItems: "center" },
   monthLabel: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   yearLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   monthBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
   monthBtnText: {
     fontSize: 22,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   row: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
@@ -362,27 +365,27 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   cardTitle: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   cardMeta: {
     ...typography.footnote,
     marginTop: 4,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   cardFigures: {
     fontFamily: fonts.display,
     fontSize: 17,
     lineHeight: 21,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: spacing.sm,
   },
   error: {
     ...typography.footnote,
-    color: colors.error,
+    color: palette.error,
     marginBottom: spacing.sm,
   },
   councilLink: {
@@ -391,11 +394,11 @@ const styles = StyleSheet.create({
   },
   councilLinkText: {
     ...typography.bodyStrong,
-    color: colors.goldText,
+    color: palette.goldText,
   },
   filingLine: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 4,
   },
   fileBtn: {
@@ -405,12 +408,12 @@ const styles = StyleSheet.create({
     minHeight: 48,
     justifyContent: "center",
     borderRadius: radius.md,
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   fileBtnText: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   filingSheet: {
     gap: spacing.sm,

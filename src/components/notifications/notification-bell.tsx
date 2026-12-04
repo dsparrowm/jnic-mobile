@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, typography } from "@/src/theme/tokens";
+import { radius, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function NotificationBell({
   unreadCount,
@@ -11,6 +13,7 @@ export function NotificationBell({
   onPress: () => void;
   tone?: "light" | "navy";
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const onNavy = tone === "navy";
 
   return (
@@ -32,7 +35,7 @@ export function NotificationBell({
       <Ionicons
         name={unreadCount > 0 ? "notifications" : "notifications-outline"}
         size={22}
-        color={onNavy ? colors.gold : colors.textPrimary}
+        color={onNavy ? palette.gold : palette.textPrimary}
       />
       {unreadCount > 0 ? (
         <View style={styles.badge}>
@@ -45,7 +48,7 @@ export function NotificationBell({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   button: {
     width: 40,
     height: 40,
@@ -54,12 +57,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   buttonLight: {
-    backgroundColor: colors.whiteGlow,
+    backgroundColor: palette.whiteGlow,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: palette.border,
   },
   buttonNavy: {
-    backgroundColor: colors.whiteGlow,
+    backgroundColor: palette.whiteGlow,
   },
   pressed: {
     opacity: 0.85,
@@ -74,13 +77,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   badgeText: {
     ...typography.caption,
     fontSize: 10,
     lineHeight: 12,
     fontWeight: "700",
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
 });

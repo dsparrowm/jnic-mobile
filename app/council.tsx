@@ -15,11 +15,14 @@ import { EmptyPanel, InlineNotice, ScreenSkeleton } from "@/src/components/premi
 import { StatusPill } from "@/src/components/premium/controls";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { formatCount, formatMoney, humanizeStatus } from "@/src/lib/format";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const QUARTERS = [1, 2, 3, 4];
 
 export default function CouncilScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const now = new Date();
   const [quarter, setQuarter] = useState(Math.floor(now.getMonth() / 3) + 1);
@@ -115,7 +118,7 @@ export default function CouncilScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
+              tintColor={palette.gold}
             />
           }
         >
@@ -183,7 +186,7 @@ export default function CouncilScreen() {
                   <Ionicons
                     name={f.filed ? "checkmark-circle" : "time-outline"}
                     size={18}
-                    color={f.filed ? colors.success : colors.textMuted}
+                    color={f.filed ? palette.success : palette.textMuted}
                   />
                 </View>
               ))
@@ -219,6 +222,7 @@ export default function CouncilScreen() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -227,8 +231,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   quarterRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -240,28 +244,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: 999,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: palette.borderSubtle,
   },
-  quarterChipActive: { backgroundColor: colors.gold, borderColor: colors.gold },
-  quarterChipText: { ...typography.caption, color: colors.textMuted },
-  quarterChipTextActive: { color: colors.goldForeground, fontWeight: "700" },
-  yearLabel: { ...typography.bodyStrong, color: colors.textPrimary },
+  quarterChipActive: { backgroundColor: palette.gold, borderColor: palette.gold },
+  quarterChipText: { ...typography.caption, color: palette.textMuted },
+  quarterChipTextActive: { color: palette.goldForeground, fontWeight: "700" },
+  yearLabel: { ...typography.bodyStrong, color: palette.textPrimary },
   content: { paddingHorizontal: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   card: { padding: spacing.md, gap: spacing.sm },
-  cardTitle: { ...typography.bodyStrong, color: colors.textPrimary },
+  cardTitle: { ...typography.bodyStrong, color: palette.textPrimary },
   statRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   stat: { minWidth: 90, gap: 2 },
-  statValue: { ...typography.title3, color: colors.textPrimary },
+  statValue: { ...typography.title3, color: palette.textPrimary },
   statLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1,
   },
   monthRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
-  monthDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle },
-  monthName: { ...typography.body, color: colors.textPrimary },
-  monthMeta: { ...typography.footnote, color: colors.textMuted, marginTop: 1 },
+  monthDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.borderSubtle },
+  monthName: { ...typography.body, color: palette.textPrimary },
+  monthMeta: { ...typography.footnote, color: palette.textMuted, marginTop: 1 },
 });

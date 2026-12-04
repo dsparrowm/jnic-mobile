@@ -2,8 +2,10 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import type { AuthUser } from "@/src/lib/api";
+import { getHrAccess } from "@/src/lib/auth";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 function ManageRow({
   icon,
@@ -16,18 +18,20 @@ function ManageRow({
   detail: string;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <Pressable style={styles.manageRow} onPress={onPress}>
-      <View style={styles.manageIcon}>
-        <Ionicons name={icon} size={18} color={colors.goldText} />
+      <View style={[styles.manageIcon, { backgroundColor: palette.navyMuted }]}>
+        <Ionicons name={icon} size={18} color={palette.goldText} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.manageTitle}>{title}</Text>
-        <Text style={styles.manageDetail} numberOfLines={2}>
+        <Text style={[styles.manageTitle, { color: palette.textPrimary }]}>{title}</Text>
+        <Text style={[styles.manageDetail, { color: palette.textMuted }]} numberOfLines={2}>
           {detail}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
     </Pressable>
   );
 }
@@ -80,13 +84,10 @@ const APPRAISALS_ROW: Row = {
 
 /** HR desk card — rows keyed by the caller's desk, not just leadership. */
 export function HrDeskCard({ user }: { user: AuthUser }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
-  const access = user.hrAccess ?? {
-    personnel: user.hrPersonnel === true,
-    welfare: user.hrPersonnel === true,
-    discipline: user.hrPersonnel === true,
-    appraisals: user.hrPersonnel === true,
-  };
+  const access = getHrAccess(user);
+
   const rows: Row[] = [
     ...(access.personnel ? PERSONNEL_ROWS : []),
     ...(access.welfare || access.discipline ? [CASES_ROW] : []),
@@ -100,7 +101,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
       <SurfaceCard style={styles.manageCard}>
         {rows.map((row, idx) => (
           <View key={row.href}>
-            {idx > 0 ? <View style={styles.rowDivider} /> : null}
+            {idx > 0 ? <View style={[styles.rowDivider, { backgroundColor: palette.border }]} /> : null}
             <ManageRow
               icon={row.icon}
               title={row.title}
@@ -114,7 +115,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   manageCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   manageRow: {
     flexDirection: "row",
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -134,12 +135,12 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: "600",
     fontFamily: fonts.display,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  manageDetail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
+  manageDetail: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginLeft: 36 + spacing.sm,
   },
 });

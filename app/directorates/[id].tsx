@@ -17,6 +17,7 @@ import {
   type ServiceUnitRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
+import { canAccessPeople } from "@/src/lib/auth";
 import {
   Chip,
   ChipRow,
@@ -30,7 +31,9 @@ import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { showAppAlert } from "@/src/components/premium/app-alert";
-import { colors, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const OFFICES: { value: string; label: string }[] = [
   { value: "DIRECTOR", label: "Director" },
@@ -50,11 +53,12 @@ const LEADERSHIP_ORDER = ["DIRECTOR", "DEPUTY_DIRECTOR", "SECRETARY"];
 type Person = { id: string; name: string; email?: string; meta?: string };
 
 export default function DirectorateDetailScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const isBranchPastor = user?.role === Role.BRANCH_PASTOR;
-  const canManageSeats = isAdmin || user?.hrPersonnel === true;
+  const canManageSeats = canAccessPeople(user);
 
   const [detail, setDetail] = useState<DirectorateDetail | null>(null);
   const [units, setUnits] = useState<ServiceUnitRecord[]>([]);
@@ -292,7 +296,7 @@ export default function DirectorateDetailScreen() {
                   : "document-text-outline"
             }
             size={16}
-            color={seat ? colors.goldText : colors.textMuted}
+            color={seat ? palette.goldText : palette.textMuted}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -311,7 +315,7 @@ export default function DirectorateDetailScreen() {
             <Ionicons
               name="remove-circle-outline"
               size={20}
-              color={colors.textMuted}
+              color={palette.textMuted}
             />
           </Pressable>
         ) : null}
@@ -341,7 +345,7 @@ export default function DirectorateDetailScreen() {
               </Text>
             </View>
             {selected === p.id ? (
-              <Ionicons name="checkmark-circle" size={18} color={colors.gold} />
+              <Ionicons name="checkmark-circle" size={18} color={palette.gold} />
             ) : null}
           </Pressable>
         ))}
@@ -420,7 +424,7 @@ export default function DirectorateDetailScreen() {
                           <Ionicons
                             name="remove-circle-outline"
                             size={20}
-                            color={colors.textMuted}
+                            color={palette.textMuted}
                           />
                         </Pressable>
                       ) : null
@@ -464,7 +468,7 @@ export default function DirectorateDetailScreen() {
                       <Ionicons
                         name="remove-circle-outline"
                         size={20}
-                        color={colors.textMuted}
+                        color={palette.textMuted}
                       />
                     </Pressable>
                   ) : null}
@@ -629,15 +633,15 @@ export default function DirectorateDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   body: {
     paddingHorizontal: layout.screenPad,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xl,
     gap: spacing.md,
   },
-  mandate: { ...typography.body, color: colors.textMuted },
+  mandate: { ...typography.body, color: palette.textMuted },
   padCard: { padding: spacing.md },
   flushCard: {
     paddingHorizontal: spacing.md,
@@ -651,13 +655,13 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+    borderTopColor: palette.border,
   },
   seatBadge: {
     width: 34,
     height: 34,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -667,17 +671,17 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.1,
     textTransform: "uppercase",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   seatName: {
     ...typography.body,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 1,
   },
   seatVacant: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
     fontStyle: "italic",
     marginTop: 1,
   },
@@ -685,18 +689,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.full,
-    backgroundColor: colors.warningSoft,
+    backgroundColor: palette.warningSoft,
   },
   vacantPillText: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.warning,
+    color: palette.warning,
   },
   branchGroup: { gap: spacing.xs },
   branchLabel: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.goldText,
+    color: palette.goldText,
     marginLeft: 2,
   },
   unitAction: {
@@ -710,13 +714,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   deskRow: { paddingVertical: spacing.xs },
-  memberName: { ...typography.body, fontWeight: "600", color: colors.textPrimary },
-  memberMeta: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
-  muted: { ...typography.caption, color: colors.textMuted },
+  memberName: { ...typography.body, fontWeight: "600", color: palette.textPrimary },
+  memberMeta: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
+  muted: { ...typography.caption, color: palette.textMuted },
   label: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.sm,
     marginBottom: 4,
   },
@@ -727,14 +731,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     marginTop: spacing.xs,
     gap: spacing.sm,
   },
-  personRowActive: { borderColor: colors.gold, backgroundColor: colors.bgSurface },
-  personName: { ...typography.body, color: colors.textPrimary },
-  personMeta: { ...typography.caption, color: colors.textMuted },
-  assignLink: { ...typography.caption, fontWeight: "700", color: colors.goldText },
+  personRowActive: { borderColor: palette.gold, backgroundColor: palette.bgSurface },
+  personName: { ...typography.body, color: palette.textPrimary },
+  personMeta: { ...typography.caption, color: palette.textMuted },
+  assignLink: { ...typography.caption, fontWeight: "700", color: palette.goldText },
   clearBtn: { alignItems: "center", paddingVertical: spacing.sm },
-  clearText: { ...typography.caption, color: colors.error },
+  clearText: { ...typography.caption, color: palette.error },
 });

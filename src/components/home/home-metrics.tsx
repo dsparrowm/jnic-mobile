@@ -2,7 +2,9 @@ import { StyleSheet, Text, View } from "react-native";
 import { Role } from "@repo/types";
 import type { HqDashboardResponse } from "@repo/types";
 import { formatCount } from "@/src/lib/format";
-import { colors, fonts, spacing } from "@/src/theme/tokens";
+import { fonts, spacing, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 type Delta = {
   text: string;
@@ -10,6 +12,7 @@ type Delta = {
 };
 
 export function HomeMetrics({ dashboard }: { dashboard: HqDashboardResponse }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const data = dashboard;
   const { weeklyReporting, attendanceTrend } = data;
   const latest = attendanceTrend.at(-1)?.total ?? 0;
@@ -80,7 +83,7 @@ export function HomeMetrics({ dashboard }: { dashboard: HqDashboardResponse }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   strip: {
     flexDirection: "row",
     paddingVertical: spacing.xs,
@@ -91,14 +94,14 @@ const styles = StyleSheet.create({
   },
   cellDivider: {
     borderLeftWidth: 1,
-    borderLeftColor: colors.border,
+    borderLeftColor: palette.border,
     paddingLeft: spacing.md,
   },
   value: {
     fontFamily: fonts.display,
     fontSize: 24,
     lineHeight: 28,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   label: {
     fontSize: 10,
@@ -106,7 +109,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   delta: {
     fontSize: 11,
@@ -114,12 +117,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   up: {
-    color: colors.success,
+    color: palette.success,
   },
   down: {
-    color: colors.error,
+    color: palette.error,
   },
   muted: {
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

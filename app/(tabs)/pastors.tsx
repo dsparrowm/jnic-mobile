@@ -48,14 +48,17 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { humanizeStatus } from "@/src/lib/format";
 import { useAuth } from "@/src/lib/session";
+import { canAccessPeople } from "@/src/lib/auth";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  colors,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function formatRole(role: string) {
   return role
@@ -103,10 +106,10 @@ const MEMBER_OFFICES = [
 
 
 export default function PastorsScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const params = useLocalSearchParams<{ onboard?: string }>();
-  const canManage =
-    user?.role === Role.ADMIN || user?.hrPersonnel === true;
+  const canManage = canAccessPeople(user);
   const [items, setItems] = useState<PastorRecord[]>([]);
   const [summary, setSummary] = useState<PastorListSummary | null>(null);
   const [orgTree, setOrgTree] = useState<OrgTreeResponse>({ regions: [], unassignedStates: [] });
@@ -503,7 +506,7 @@ export default function PastorsScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
+              tintColor={palette.gold}
             />
           }
           onEndReached={loadMore}
@@ -511,7 +514,7 @@ export default function PastorsScreen() {
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator
-                color={colors.gold}
+                color={palette.gold}
                 style={{ paddingVertical: spacing.md }}
               />
             ) : null
@@ -850,10 +853,10 @@ export default function PastorsScreen() {
 
 
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
   },
   toolbar: {
@@ -864,7 +867,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   onboardBtn: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     borderRadius: radius.full,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -872,7 +875,7 @@ const styles = StyleSheet.create({
   onboardBtnText: {
     ...typography.footnote,
     fontWeight: "700",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   search: {
     ...typography.body,
@@ -880,8 +883,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 12,
     marginBottom: spacing.sm,
-    color: colors.textPrimary,
-    backgroundColor: colors.bgSurface,
+    color: palette.textPrimary,
+    backgroundColor: palette.bgSurface,
   },
   chipRow: {
     flexDirection: "row",
@@ -891,13 +894,13 @@ const styles = StyleSheet.create({
 
   fieldCaption: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
@@ -911,7 +914,7 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   rowTop: {
     flexDirection: "row",
@@ -925,7 +928,7 @@ const styles = StyleSheet.create({
   },
   rowName: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   statusWrap: {
@@ -935,26 +938,26 @@ const styles = StyleSheet.create({
   },
   statusText: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textTransform: "uppercase",
   },
   rowMeta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 3,
   },
   error: {
     ...typography.footnote,
-    color: colors.error,
+    color: palette.error,
     marginVertical: spacing.sm,
   },
   modalTitle: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   modalSub: {
     ...typography.callout,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
   },
@@ -967,14 +970,14 @@ const styles = StyleSheet.create({
     minHeight: 52,
     justifyContent: "center",
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   actionRowText: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   actionRowDanger: {
     ...typography.bodyStrong,
-    color: colors.error,
+    color: palette.error,
   },
 });

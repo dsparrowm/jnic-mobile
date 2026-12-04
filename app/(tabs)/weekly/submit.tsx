@@ -26,14 +26,15 @@ import { FieldKpiGrid } from "@/src/components/field-clarity";
 import { WeeklyReportFields, type WeeklyFormValues } from "@/src/components/weekly/weekly-form";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { formatCount, formatMoney } from "@/src/lib/format";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+import { fonts, layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 export default function WeeklySubmitScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+
   const params = useLocalSearchParams<{ weekOf?: string }>();
   const weekOf = params.weekOf || computeWeekOf(getTodayInLagos());
   const defaultServiceDate = useMemo(() => weekOf, [weekOf]);
@@ -184,10 +185,10 @@ export default function WeeklySubmitScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   flex: { flex: 1 },
   scroll: {
@@ -213,12 +214,12 @@ const styles = StyleSheet.create({
   },
   receiptKicker: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
   receiptTitle: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     textAlign: "center",
   },
   receiptRow: {
@@ -227,13 +228,13 @@ const styles = StyleSheet.create({
   },
   totalsLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   totalsValue: {
     fontFamily: fonts.display,
     fontSize: 24,
     lineHeight: 28,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
 });

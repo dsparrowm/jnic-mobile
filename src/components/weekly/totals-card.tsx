@@ -2,7 +2,9 @@ import { StyleSheet, Text, View } from "react-native";
 import type { WeeklyReportAttendance, WeeklyReportFinance } from "@repo/types";
 import { formatCount, formatMoney } from "@/src/lib/format";
 import { SurfaceCard } from "@/src/components/premium/screen";
-import { colors, fonts, spacing, typography } from "@/src/theme/tokens";
+import { fonts, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function TotalsCard({
   title,
@@ -13,6 +15,7 @@ export function TotalsCard({
   attendance: WeeklyReportAttendance;
   finance: WeeklyReportFinance;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <SurfaceCard style={styles.card}>
       <Text style={styles.title}>{title}</Text>
@@ -44,6 +47,7 @@ export function TotalsCard({
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.label}>{label}</Text>
@@ -52,13 +56,13 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     padding: spacing.md,
   },
   title: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginBottom: spacing.md,
   },
   group: {
@@ -67,7 +71,7 @@ const styles = StyleSheet.create({
   },
   groupLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1,
   },
@@ -83,13 +87,13 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   value: {
     fontFamily: fonts.display,
     fontSize: 17,
     lineHeight: 21,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
 });

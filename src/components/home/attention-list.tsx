@@ -5,28 +5,34 @@ import type {
   HqHomeTaskKind,
   HqHomeTaskSeverity,
 } from "@repo/types";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
-const severityTone: Record<
-  HqHomeTaskSeverity,
-  { foreground: string; background: string; label: string }
-> = {
-  INFO: {
-    foreground: colors.info,
-    background: colors.infoSoft,
+
+function severityTone(
+  palette: ThemeColors,
+  severity: HqHomeTaskSeverity,
+): { foreground: string; background: string; label: string } {
+  if (severity === "URGENT") {
+    return {
+      foreground: palette.error,
+      background: palette.errorSoft,
+      label: "Urgent",
+    };
+  }
+  if (severity === "WARNING") {
+    return {
+      foreground: palette.warning,
+      background: palette.warningSoft,
+      label: "Pending",
+    };
+  }
+  return {
+    foreground: palette.info,
+    background: palette.infoSoft,
     label: "Review",
-  },
-  WARNING: {
-    foreground: colors.warning,
-    background: colors.warningSoft,
-    label: "Pending",
-  },
-  URGENT: {
-    foreground: colors.error,
-    background: colors.errorSoft,
-    label: "Urgent",
-  },
-};
+  };
+}
 
 export function AttentionList({
   tasks,
@@ -35,6 +41,7 @@ export function AttentionList({
   tasks: HqHomeTask[];
   onTaskPress: (kind: HqHomeTaskKind) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View>
       <View style={styles.sectionRow}>
@@ -48,7 +55,7 @@ export function AttentionList({
       {tasks.length === 0 ? (
         <View style={styles.clear}>
           <View style={styles.clearIcon}>
-            <Ionicons name="checkmark" size={18} color={colors.success} />
+            <Ionicons name="checkmark" size={18} color={palette.success} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.title}>You’re all caught up</Text>
@@ -60,7 +67,7 @@ export function AttentionList({
       ) : (
         <View style={styles.list}>
           {tasks.map((task, index) => {
-            const tone = severityTone[task.severity];
+            const tone = severityTone(palette, task.severity);
             return (
               <Pressable
                 key={task.kind}
@@ -96,7 +103,7 @@ export function AttentionList({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   sectionRow: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -106,18 +113,18 @@ const styles = StyleSheet.create({
   section: {
     ...typography.overline,
     letterSpacing: 1.6,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   sectionMeta: {
     ...typography.caption,
     fontFamily: fonts.display,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   list: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: palette.border,
     paddingHorizontal: spacing.md,
   },
   row: {
@@ -129,7 +136,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   pressed: {
     opacity: 0.75,
@@ -140,7 +147,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     textAlign: "right",
-    color: colors.gold,
+    color: palette.gold,
   },
   copy: {
     flex: 1,
@@ -148,11 +155,11 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   description: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   sevTag: {
@@ -172,16 +179,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     padding: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    borderColor: palette.border,
   },
   clearIcon: {
     width: 34,
     height: 34,
     borderRadius: radius.full,
-    backgroundColor: colors.successSoft,
+    backgroundColor: palette.successSoft,
     alignItems: "center",
     justifyContent: "center",
   },

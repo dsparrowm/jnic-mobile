@@ -1,12 +1,13 @@
 import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
+import { canAccessPeople, isAdmin, isLeadPastor } from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
 import { HqTabBar } from "@/src/components/hq-tab-bar";
-import { colors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
+  const { palette } = useTheme();
 
   if (loading) {
     return (
@@ -15,10 +16,10 @@ export default function TabsLayout() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.bgBase,
+          backgroundColor: palette.bgBase,
         }}
       >
-        <ActivityIndicator color={colors.goldText} />
+        <ActivityIndicator color={palette.goldText} />
       </View>
     );
   }
@@ -29,27 +30,22 @@ export default function TabsLayout() {
 
   const admin = isAdmin(user);
   const leadPastor = isLeadPastor(user);
-  const hq = isHqUser(user);
-  const hrPersonnel = user.hrPersonnel === true;
+  const people = canAccessPeople(user);
 
-  // Pastors: Home · Reports · Library · Profile
-  // HQ keeps ops tabs; Library is pastor-facing HQ content
-  // Seated HR personnel get the people desk regardless of role
-  const allowed = hq
-    ? [
-        "index",
-        "weekly",
-        ...(admin ? ["pastors", "org"] : []),
-        ...(leadPastor ? ["approvals", "summaries"] : []),
-        "profile",
-      ]
-    : [
-        "index",
-        "weekly",
-        ...(hrPersonnel ? ["pastors"] : []),
-        "library",
-        "profile",
-      ];
+  // Least-privilege tab model:
+  // · pastors/members: Home, Reports, Library, Profile
+  // · personnel officers additionally get People
+  // · Admin gets People + Org instead of Library
+  // · Senior/Resident Pastor gets Approvals + Summaries
+  const allowed = [
+    "index",
+    "weekly",
+    ...(people ? ["pastors"] : []),
+    ...(admin ? ["org"] : []),
+    ...(leadPastor ? ["approvals", "summaries"] : []),
+    ...(!admin && !leadPastor ? ["library"] : []),
+    "profile",
+  ];
 
   return (
     <Tabs
@@ -61,13 +57,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="weekly" options={{ title: "Reports" }} />
       <Tabs.Screen
         name="library"
-        options={{ title: "Library", href: hq ? null : "/library" }}
+        options={{ title: "Library", href: !admin && !leadPastor ? "/library" : null }}
       />
       <Tabs.Screen
         name="pastors"
         options={{
           title: "People",
-          href: admin || hrPersonnel ? "/pastors" : null,
+          href: people ? "/pastors" : null,
         }}
       />
       <Tabs.Screen

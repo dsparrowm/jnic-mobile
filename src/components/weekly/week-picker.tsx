@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatWeekEndingLabel, shiftWeekOf } from "@repo/types";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function WeekPicker({
   weekOf,
@@ -10,6 +12,7 @@ export function WeekPicker({
   weekOf: string;
   onChange: (weekOf: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       <Pressable
@@ -18,7 +21,7 @@ export function WeekPicker({
         onPress={() => onChange(shiftWeekOf(weekOf, -1))}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+        <Ionicons name="chevron-back" size={20} color={palette.textPrimary} />
       </Pressable>
       <View style={styles.copy}>
         <Text style={styles.kicker}>Week ending</Text>
@@ -30,13 +33,13 @@ export function WeekPicker({
         onPress={() => onChange(shiftWeekOf(weekOf, 1))}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+        <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   row: {
     minHeight: 56,
     flexDirection: "row",
@@ -56,11 +59,11 @@ const styles = StyleSheet.create({
   },
   kicker: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   label: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     textAlign: "center",
   },
   pressed: {

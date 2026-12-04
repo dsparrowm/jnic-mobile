@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, layout, radius, shadow, spacing, typography } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+import { layout, radius, shadow, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 export function PremiumHeader({
   title,
@@ -17,8 +17,9 @@ export function PremiumHeader({
   right?: React.ReactNode;
   tone?: "navy" | "light";
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+
   const light = tone === "light";
   return (
     <View
@@ -86,7 +87,8 @@ export function SurfaceCard({
   style?: ViewStyle;
   elevated?: boolean;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <View
       style={[
@@ -111,7 +113,8 @@ export function SectionHeader({
   title: string;
   meta?: string;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <View style={styles.sectionRow}>
       <Text style={[styles.section, { color: palette.textMuted }]}>{title}</Text>
@@ -124,20 +127,20 @@ export function SectionHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   header: {
     marginHorizontal: -layout.screenPad,
     paddingHorizontal: layout.screenPad,
     paddingBottom: 38,
-    backgroundColor: colors.navy,
+    backgroundColor: palette.navy,
     marginBottom: -16,
   },
   headerLight: {
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingBottom: spacing.md,
     marginBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   headerRow: {
     minHeight: 54,
@@ -151,10 +154,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.goldSoft,
+    backgroundColor: palette.goldSoft,
   },
   iconWellLight: {
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
   },
   headerCopy: {
     flex: 1,
@@ -162,25 +165,25 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title1,
-    color: colors.textOnNavy,
+    color: palette.textOnNavy,
   },
   titleLight: {
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   subtitle: {
     ...typography.footnote,
-    color: colors.textOnNavyMuted,
+    color: palette.textOnNavyMuted,
     marginTop: 2,
   },
   subtitleLight: {
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 
   surface: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: palette.borderSubtle,
   },
   sectionRow: {
     minHeight: 24,
@@ -191,10 +194,10 @@ const styles = StyleSheet.create({
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   sectionMeta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

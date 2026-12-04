@@ -145,6 +145,15 @@ export function PastorHome({ user }: { user: AuthUser }) {
     : "Last six weeks";
 
   const branchSubmitted = Boolean(data?.thisWeek?.report);
+  const zoneForwarded = data?.zone?.rollup.status === "FORWARDED";
+  const directorateReportType =
+    user.directorate?.office === "DIRECTOR" ||
+    user.directorate?.office === "DEPUTY_DIRECTOR"
+      ? "D4"
+      : user.directorate?.office === "DESK_HEAD" ||
+          user.directorate?.office === "DEPUTY_DESK_HEAD"
+        ? "D3"
+        : null;
   const zoneIn = data?.zone
     ? `${data.zone.branches.filter((b) => b.report).length}/${data.zone.branches.length}`
     : "Zone";
@@ -393,11 +402,34 @@ export function PastorHome({ user }: { user: AuthUser }) {
         </View>
       </ScrollView>
 
-      {hat === "territory" && canSubmit && data?.thisWeek ? (
+      {hat === "territory" && data?.thisWeek && (zonal || canSubmit) ? (
         <FieldExtendedFab
-          label={branchSubmitted ? "Edit Report" : "Submit Report"}
-          icon={branchSubmitted ? "create-outline" : "add"}
-          onPress={openReportNudge}
+          label={
+            zonal
+              ? zoneForwarded
+                ? "Zone Forwarded"
+                : "Forward Zone"
+              : branchSubmitted
+                ? "Edit Report"
+                : "Submit Report"
+          }
+          icon={
+            zonal ? "send" : branchSubmitted ? "create-outline" : "add"
+          }
+          onPress={
+            zonal
+              ? () => router.push("/weekly?forward=zone" as never)
+              : openReportNudge
+          }
+        />
+      ) : null}
+      {hat === "directorate" && hasDirectorateSeat ? (
+        <FieldExtendedFab
+          label={
+            directorateReportType ? `File ${directorateReportType}` : "File Report"
+          }
+          icon="send"
+          onPress={() => router.push("/weekly/duties" as never)}
         />
       ) : null}
     </View>
