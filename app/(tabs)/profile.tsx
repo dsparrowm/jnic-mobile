@@ -18,10 +18,11 @@ import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
 import { formatMemberSince, formatRole } from "@/src/lib/format";
 import { useProfilePicture } from "@/src/hooks/use-profile-picture";
 import { useAuth } from "@/src/lib/session";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
+import { useTheme, useThemedStyles } from "@/src/theme/theme-context";
+import { fonts, layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 export default function ProfileScreen() {
+  const { styles } = useThemedStyles(createStyles);
   const { user, signOut, refreshUser } = useAuth();
   const { isDark, toggleMode, palette } = useTheme();
   const router = useRouter();
@@ -235,10 +236,10 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   flex: {
     flex: 1,
@@ -273,12 +274,12 @@ const styles = StyleSheet.create({
   },
   assignmentFootnote: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.xs,
   },
   footer: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
     marginTop: spacing.sm,
   },

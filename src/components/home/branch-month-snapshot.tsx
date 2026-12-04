@@ -2,8 +2,8 @@ import { StyleSheet, Text, View } from "react-native";
 import type { PastorHomeMonthSnapshot } from "@repo/types";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatMoney } from "@/src/lib/format";
-import { colors, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 export function BranchMonthSnapshot({
   month,
@@ -12,8 +12,9 @@ export function BranchMonthSnapshot({
   month: PastorHomeMonthSnapshot;
   unitLabel?: string;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const currency = month.totals.currency;
-  const { palette } = useTheme();
+
 
   return (
     <View style={styles.root}>
@@ -31,13 +32,13 @@ export function BranchMonthSnapshot({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     gap: spacing.sm,
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   card: {
     padding: spacing.md,
@@ -45,11 +46,11 @@ const styles = StyleSheet.create({
   },
   headline: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

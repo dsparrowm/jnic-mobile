@@ -1,8 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function HomeSkeleton() {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View accessibilityLabel="Loading operations overview" style={styles.skeletonWrap}>
       <View style={[styles.skeleton, styles.skeletonHero]} />
@@ -23,10 +26,11 @@ export function HomeErrorState({
   message: string;
   onRetry: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.error}>
       <View style={styles.errorIcon}>
-        <Ionicons name="cloud-offline-outline" size={24} color={colors.error} />
+        <Ionicons name="cloud-offline-outline" size={24} color={palette.error} />
       </View>
       <Text style={styles.errorTitle}>Overview unavailable</Text>
       <Text style={styles.errorBody}>{message}</Text>
@@ -42,9 +46,10 @@ export function HomeErrorState({
 }
 
 export function RefreshErrorBanner({ message }: { message: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View accessible accessibilityRole="alert" style={styles.banner}>
-      <Ionicons name="warning-outline" size={18} color={colors.warning} />
+      <Ionicons name="warning-outline" size={18} color={palette.warning} />
       <Text style={styles.bannerText} numberOfLines={2}>
         {message} Showing the latest available data.
       </Text>
@@ -52,12 +57,12 @@ export function RefreshErrorBanner({ message }: { message: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   skeletonWrap: {
     gap: spacing.md,
   },
   skeleton: {
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     borderRadius: radius.lg,
   },
   skeletonHero: {
@@ -76,7 +81,7 @@ const styles = StyleSheet.create({
   },
   error: {
     alignItems: "center",
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.xl,
     padding: spacing.lg,
   },
@@ -86,16 +91,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.errorSoft,
+    backgroundColor: palette.errorSoft,
     marginBottom: spacing.md,
   },
   errorTitle: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   errorBody: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
     marginTop: spacing.xs,
   },
@@ -105,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     marginTop: spacing.md,
   },
   retryPressed: {
@@ -113,7 +118,7 @@ const styles = StyleSheet.create({
   },
   retryText: {
     ...typography.bodyStrong,
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   banner: {
     minHeight: 48,
@@ -122,11 +127,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    backgroundColor: colors.warningSoft,
+    backgroundColor: palette.warningSoft,
   },
   bannerText: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
 });

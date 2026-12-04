@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function StatusPill({
   label,
@@ -9,12 +11,13 @@ export function StatusPill({
   label: string;
   tone?: "success" | "warning" | "info" | "danger" | "neutral";
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const config = {
-    success: { foreground: colors.success, background: colors.successSoft },
-    warning: { foreground: colors.warning, background: colors.warningSoft },
-    info: { foreground: colors.info, background: colors.infoSoft },
-    danger: { foreground: colors.error, background: colors.errorSoft },
-    neutral: { foreground: colors.textMuted, background: colors.bgSubtle },
+    success: { foreground: palette.success, background: palette.successSoft },
+    warning: { foreground: palette.warning, background: palette.warningSoft },
+    info: { foreground: palette.info, background: palette.infoSoft },
+    danger: { foreground: palette.error, background: palette.errorSoft },
+    neutral: { foreground: palette.textMuted, background: palette.bgSubtle },
   }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: config.background }]}>
@@ -32,15 +35,16 @@ export function SearchField({
   onChangeText: (value: string) => void;
   placeholder: string;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.search}>
-      <Ionicons name="search" size={18} color={colors.textMuted} />
+      <Ionicons name="search" size={18} color={palette.textMuted} />
       <TextInput
         accessibilityLabel={placeholder}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={palette.textMuted}
         autoCapitalize="none"
         style={styles.searchInput}
       />
@@ -51,7 +55,7 @@ export function SearchField({
           hitSlop={8}
           onPress={() => onChangeText("")}
         >
-          <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          <Ionicons name="close-circle" size={18} color={palette.textMuted} />
         </Pressable>
       ) : null}
     </View>
@@ -71,6 +75,7 @@ export function MonthPicker({
   onPrevious: () => void;
   onNext: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.month}>
       <Pressable
@@ -79,7 +84,7 @@ export function MonthPicker({
         onPress={onPrevious}
         style={({ pressed }) => [styles.monthButton, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
+        <Ionicons name="chevron-back" size={20} color={palette.textPrimary} />
       </Pressable>
       <View style={styles.monthCopy}>
         <Text style={styles.monthLabel}>{monthNames[month - 1]}</Text>
@@ -91,13 +96,13 @@ export function MonthPicker({
         onPress={onNext}
         style={({ pressed }) => [styles.monthButton, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
+        <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   pill: {
     minHeight: 26,
     alignSelf: "flex-start",
@@ -117,14 +122,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: palette.borderSubtle,
   },
   searchInput: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
     minWidth: 0,
     paddingVertical: 12,
@@ -134,7 +139,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.sm,
   },
@@ -142,7 +147,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -151,11 +156,11 @@ const styles = StyleSheet.create({
   },
   monthLabel: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   yearLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   pressed: {
     opacity: 0.7,

@@ -20,7 +20,9 @@ import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { StatusPill } from "@/src/components/premium/controls";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { colors, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const KINDS = [
   { value: "WELFARE", label: "Welfare", desk: "Pastoral Welfare and Care" },
@@ -47,6 +49,7 @@ function statusMeta(status: string) {
 }
 
 export default function CasesScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [registers, setRegisters] = useState<CaseRegisters | null>(null);
   const [kind, setKind] = useState<string>("WELFARE");
   const [status, setStatus] = useState<string>("");
@@ -389,20 +392,20 @@ export default function CasesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   body: {
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.xl,
     gap: spacing.md,
   },
   countsCard: { padding: spacing.md, gap: spacing.sm },
-  countsTitle: { ...typography.title3, color: colors.textPrimary },
+  countsTitle: { ...typography.title3, color: palette.textPrimary },
   countsRow: { flexDirection: "row", gap: spacing.md },
   countCell: { flex: 1, alignItems: "center", gap: 2 },
-  countNum: { ...typography.title2, color: colors.goldText },
-  countLabel: { ...typography.caption, color: colors.textMuted },
-  countsHint: { ...typography.caption, color: colors.textMuted },
+  countNum: { ...typography.title2, color: palette.goldText },
+  countLabel: { ...typography.caption, color: palette.textMuted },
+  countsHint: { ...typography.caption, color: palette.textMuted },
   flushCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   caseRow: {
     flexDirection: "row",
@@ -412,15 +415,15 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
+    borderTopColor: palette.borderSubtle,
   },
-  caseTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  caseMeta: { ...typography.caption, color: colors.textMuted },
-  muted: { ...typography.body, color: colors.textMuted, paddingVertical: spacing.sm },
-  detailLabel: { ...typography.caption, color: colors.textMuted },
+  caseTitle: { ...typography.bodyStrong, color: palette.textPrimary },
+  caseMeta: { ...typography.caption, color: palette.textMuted },
+  muted: { ...typography.body, color: palette.textMuted, paddingVertical: spacing.sm },
+  detailLabel: { ...typography.caption, color: palette.textMuted },
   detailBody: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: spacing.xs,
   },
   sheetActions: { flexDirection: "row", gap: spacing.sm },
@@ -430,10 +433,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  emptyTitle: { ...typography.title3, color: colors.textPrimary },
+  emptyTitle: { ...typography.title3, color: palette.textPrimary },
   emptyBody: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
 });

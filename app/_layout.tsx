@@ -17,7 +17,6 @@ import {
 import { AuthProvider, useAuth } from "@/src/lib/session";
 import { AppAlertHost } from "@/src/components/premium/app-alert";
 import { ThemeProvider, useTheme } from "@/src/theme/theme-context";
-import { colors } from "@/src/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -55,6 +54,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const { palette } = useTheme();
 
   useEffect(() => {
     if (loading) return;
@@ -73,11 +73,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.navy,
+          backgroundColor: palette.navy,
         }}
       >
         <StatusBar style="light" />
-        <ActivityIndicator color={colors.gold} size="large" />
+        <ActivityIndicator color={palette.gold} size="large" />
       </View>
     );
   }

@@ -3,8 +3,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import type { AuthUser } from "@/src/lib/api";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 function ManageRow({
   icon,
@@ -17,7 +17,8 @@ function ManageRow({
   detail: string;
   onPress: () => void;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <Pressable style={styles.manageRow} onPress={onPress}>
       <View style={[styles.manageIcon, { backgroundColor: palette.navyMuted }]}>
@@ -82,6 +83,7 @@ const APPRAISALS_ROW: Row = {
 
 /** HR desk card — rows keyed by the caller's desk, not just leadership. */
 export function HrDeskCard({ user }: { user: AuthUser }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const access = user.hrAccess ?? {
     personnel: user.hrPersonnel === true,
@@ -89,7 +91,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
     discipline: user.hrPersonnel === true,
     appraisals: user.hrPersonnel === true,
   };
-  const { palette } = useTheme();
+
   const rows: Row[] = [
     ...(access.personnel ? PERSONNEL_ROWS : []),
     ...(access.welfare || access.discipline ? [CASES_ROW] : []),
@@ -117,7 +119,7 @@ export function HrDeskCard({ user }: { user: AuthUser }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   manageCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   manageRow: {
     flexDirection: "row",
@@ -129,7 +131,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -137,12 +139,12 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: "600",
     fontFamily: fonts.display,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  manageDetail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
+  manageDetail: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginLeft: 36 + spacing.sm,
   },
 });

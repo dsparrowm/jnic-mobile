@@ -3,9 +3,12 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PrimaryButton } from "@/src/components/ui";
 import { EmptyPanel } from "@/src/components/premium/states";
-import { colors, layout, spacing } from "@/src/theme/tokens";
+import { layout, spacing, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export default function NotFoundScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -33,12 +36,12 @@ export default function NotFoundScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: "center",
     gap: spacing.md,
     paddingHorizontal: layout.screenPad,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
 });

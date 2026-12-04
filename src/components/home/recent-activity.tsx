@@ -1,8 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { NotificationRecord } from "@repo/types";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 function formatActivityDate(value: string) {
   const date = new Date(value);
@@ -23,7 +23,8 @@ export function RecentActivity({
   onItemPress?: (item: NotificationRecord) => void;
   onSeeAllPress?: () => void;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <View>
       <View style={styles.header}>
@@ -123,7 +124,7 @@ export function RecentActivity({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -137,20 +138,20 @@ const styles = StyleSheet.create({
   },
   seeAll: {
     ...typography.caption,
-    color: colors.goldText,
+    color: palette.goldText,
     fontWeight: "700",
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   unread: {
     ...typography.caption,
-    color: colors.info,
+    color: palette.info,
     fontWeight: "700",
   },
   card: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     overflow: "hidden",
   },
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   timeline: {
     width: 22,
@@ -172,16 +173,16 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginTop: 5,
   },
   dotUnread: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   line: {
     width: 1,
     flex: 1,
-    backgroundColor: colors.borderSubtle,
+    backgroundColor: palette.borderSubtle,
     marginTop: 4,
   },
   copy: {
@@ -196,15 +197,15 @@ const styles = StyleSheet.create({
   title: {
     ...typography.bodyStrong,
     flex: 1,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   date: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   body: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   empty: {
@@ -215,18 +216,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.full,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.sm,
   },
   emptyTitle: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   emptyBody: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
     marginTop: 2,
   },

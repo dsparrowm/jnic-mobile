@@ -20,8 +20,8 @@ import {
 import { HomeSkeleton } from "@/src/components/home/home-states";
 import { AttentionList } from "@/src/components/home/attention-list";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+import { fonts, layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 type AdminOverview = {
   users: { total: number; active: number; pending: number; deactivated: number };
@@ -49,6 +49,7 @@ function Kpi({
   tone: "up" | "down" | "muted";
   divider?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={[styles.kpi, divider && styles.kpiDivider]}>
       <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
@@ -85,10 +86,11 @@ function ManageRow({
   detail: string;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable style={styles.manageRow} onPress={onPress}>
       <View style={styles.manageIcon}>
-        <Ionicons name={icon} size={18} color={colors.goldText} />
+        <Ionicons name={icon} size={18} color={palette.goldText} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.manageTitle}>{title}</Text>
@@ -96,15 +98,16 @@ function ManageRow({
           {detail}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
     </Pressable>
   );
 }
 
 export function AdminHome({ user }: { user: AuthUser }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -314,8 +317,8 @@ export function AdminHome({ user }: { user: AuthUser }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   flex: { flex: 1 },
   body: {
     paddingHorizontal: layout.screenPad,
@@ -328,14 +331,14 @@ const styles = StyleSheet.create({
   kpi: { flex: 1, gap: 2 },
   kpiDivider: {
     borderLeftWidth: 1,
-    borderLeftColor: colors.border,
+    borderLeftColor: palette.border,
     paddingLeft: spacing.md,
   },
   kpiValue: {
     fontFamily: fonts.display,
     fontSize: 24,
     lineHeight: 28,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   kpiLabel: {
     fontSize: 10,
@@ -343,12 +346,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   kpiDelta: { fontSize: 11, lineHeight: 14, fontWeight: "600" },
-  kpiUp: { color: colors.success },
-  kpiDown: { color: colors.error },
-  kpiMuted: { color: colors.textMuted },
+  kpiUp: { color: palette.success },
+  kpiDown: { color: palette.error },
+  kpiMuted: { color: palette.textMuted },
   manageCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   manageRow: {
     flexDirection: "row",
@@ -360,20 +363,20 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
   manageTitle: {
     ...typography.body,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  manageDetail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
+  manageDetail: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginLeft: 36 + spacing.sm,
   },
-  errorText: { ...typography.body, color: colors.error, textAlign: "center" },
+  errorText: { ...typography.body, color: palette.error, textAlign: "center" },
 });

@@ -14,7 +14,9 @@ import { EmptyPanel, ScreenErrorState, ScreenSkeleton } from "@/src/components/p
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { useNotifications } from "@/src/hooks/use-notifications";
 import { openNotificationTarget } from "@/src/lib/notifications";
-import { colors, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function formatNotificationTime(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -33,6 +35,7 @@ function NotificationRow({
   item: NotificationRecord;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,6 +62,7 @@ function NotificationRow({
 }
 
 export default function NotificationsScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const {
     items,
@@ -104,8 +108,8 @@ export default function NotificationsScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => void refresh()}
-              tintColor={colors.gold}
-              colors={[colors.gold]}
+              tintColor={palette.gold}
+              colors={[palette.gold]}
             />
           }
           ListEmptyComponent={
@@ -127,10 +131,10 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
   },
   list: {
@@ -140,7 +144,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: spacing.sm,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.md,
   },
@@ -151,11 +155,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: radius.full,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginTop: 6,
   },
   dotUnread: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   copy: {
     flex: 1,
@@ -170,18 +174,18 @@ const styles = StyleSheet.create({
   title: {
     ...typography.bodyStrong,
     flex: 1,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   titleUnread: {
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   time: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   body: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 
 });

@@ -3,10 +3,11 @@ import { ActivityIndicator, View } from "react-native";
 import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
 import { HqTabBar } from "@/src/components/hq-tab-bar";
-import { colors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
+  const { palette } = useTheme();
 
   if (loading) {
     return (
@@ -15,10 +16,10 @@ export default function TabsLayout() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.bgBase,
+          backgroundColor: palette.bgBase,
         }}
       >
-        <ActivityIndicator color={colors.goldText} />
+        <ActivityIndicator color={palette.goldText} />
       </View>
     );
   }

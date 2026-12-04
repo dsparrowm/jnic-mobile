@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import { GhostButton, PrimaryButton } from "@/src/components/ui";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 type AppAlertOptions = {
   confirmLabel?: string;
@@ -34,6 +36,7 @@ export function showAppAlert(
 }
 
 export function AppAlertHost() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [request, setRequest] = useState<AlertRequest | null>(null);
 
   useEffect(() => {
@@ -85,10 +88,10 @@ export function AppAlertHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.overlayHeavy,
+    backgroundColor: palette.overlayHeavy,
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
@@ -96,20 +99,20 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: palette.borderSubtle,
     padding: spacing.lg,
     gap: spacing.sm,
   },
   title: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   body: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   buttons: {
     flexDirection: "row",

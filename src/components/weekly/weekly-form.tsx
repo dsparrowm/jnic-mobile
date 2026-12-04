@@ -15,7 +15,9 @@ import { InlineNotice } from "@/src/components/premium/states";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export type WeeklyFormValues = WeeklyReportInput;
 
@@ -117,6 +119,7 @@ export function WeeklyReportFields({
   error?: string | null;
   onSubmit: (values: WeeklyFormValues) => Promise<void>;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const locked = existingReport ? !existingReport.editable : false;
   const [values, setValues] = useState<DraftValues>(() =>
     toDraft(existingReport, defaultServiceDate),
@@ -296,7 +299,7 @@ export function WeeklyReportFields({
       >
         <View style={[styles.checkbox, noService && styles.checkboxOn]}>
           {noService ? (
-            <Ionicons name="checkmark" size={16} color={colors.goldForeground} />
+            <Ionicons name="checkmark" size={16} color={palette.goldForeground} />
           ) : null}
         </View>
         <View style={{ flex: 1 }}>
@@ -404,7 +407,7 @@ export function WeeklyReportFields({
                 <Ionicons
                   name={checked ? "checkbox" : "square-outline"}
                   size={20}
-                  color={checked ? colors.gold : colors.textMuted}
+                  color={checked ? palette.gold : palette.textMuted}
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.unitName}>{unit.name}</Text>
@@ -616,6 +619,7 @@ function CountField({
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Field
       label={label}
@@ -639,6 +643,7 @@ function MoneyField({
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Field
       label={`${label} (₦)`}
@@ -651,10 +656,10 @@ function MoneyField({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   unitList: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     borderRadius: radius.md,
     padding: spacing.sm,
     gap: spacing.xs,
@@ -662,7 +667,7 @@ const styles = StyleSheet.create({
   unitListTitle: {
     fontFamily: fonts.semibold,
     fontSize: typography.caption.fontSize,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.xs,
   },
   unitRow: {
@@ -675,25 +680,25 @@ const styles = StyleSheet.create({
   unitName: {
     fontFamily: fonts.medium,
     fontSize: typography.body.fontSize,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   unitDirectorate: {
     fontFamily: fonts.regular,
     fontSize: typography.caption.fontSize,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   form: {
     gap: spacing.sm,
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.sm,
     marginTop: spacing.sm,
   },
   dateField: {
     minHeight: 64,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -702,11 +707,11 @@ const styles = StyleSheet.create({
   },
   dateLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   dateValue: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
   checkRow: {
@@ -720,23 +725,23 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgSurface,
+    borderColor: palette.border,
+    backgroundColor: palette.bgSurface,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
   },
   checkboxOn: {
-    backgroundColor: colors.gold,
-    borderColor: colors.gold,
+    backgroundColor: palette.gold,
+    borderColor: palette.gold,
   },
   checkTitle: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   checkBody: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   totals: {
@@ -745,7 +750,7 @@ const styles = StyleSheet.create({
   },
   totalsTitle: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.sm,
   },
   totalsRow: {
@@ -755,13 +760,13 @@ const styles = StyleSheet.create({
   },
   totalsLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   totalsValue: {
     fontFamily: fonts.display,
     fontSize: 22,
     lineHeight: 26,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
   pressed: {
@@ -776,28 +781,28 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 64,
     borderRadius: radius.md,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
   },
   dayChipOn: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   dayName: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   dayNum: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   dayOnText: {
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   confirmMeta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.md,
   },
 });

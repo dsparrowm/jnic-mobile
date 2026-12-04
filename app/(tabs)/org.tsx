@@ -35,17 +35,20 @@ import {
 } from "@/src/components/org/create-unit-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
 import {
-  colors,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.branchRow}>
-      <Ionicons name="location-outline" size={15} color={colors.goldText} />
+      <Ionicons name="location-outline" size={15} color={palette.goldText} />
       <Text style={styles.branchName}>{branch.name}</Text>
       {label ? <Text style={styles.count}>{label}</Text> : null}
     </View>
@@ -53,6 +56,7 @@ function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
 }
 
 export default function OrgScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const [tree, setTree] = useState<OrgTreeResponse>({
     regions: [],
@@ -160,7 +164,7 @@ export default function OrgScreen() {
             <Ionicons
               name={open ? "chevron-down" : "chevron-forward"}
               size={17}
-              color={colors.textMuted}
+              color={palette.textMuted}
             />
             <Text style={styles.stateName}>{state.name}</Text>
           </View>
@@ -179,7 +183,7 @@ export default function OrgScreen() {
             <Ionicons
               name="swap-horizontal-outline"
               size={16}
-              color={colors.goldText}
+              color={palette.goldText}
             />
           </Pressable>
         </Pressable>
@@ -202,7 +206,7 @@ export default function OrgScreen() {
                       <Ionicons
                         name={zoneOpen ? "chevron-down" : "chevron-forward"}
                         size={15}
-                        color={colors.textPrimary}
+                        color={palette.textPrimary}
                       />
                       <Text style={styles.zoneName}>{zone.name}</Text>
                     </View>
@@ -233,7 +237,7 @@ export default function OrgScreen() {
                                       : "chevron-forward"
                                   }
                                   size={14}
-                                  color={colors.textMuted}
+                                  color={palette.textMuted}
                                 />
                                 <Text style={styles.districtName}>
                                   {district.name}
@@ -359,8 +363,8 @@ export default function OrgScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
-              colors={[colors.gold]}
+              tintColor={palette.gold}
+              colors={[palette.gold]}
             />
           }
           contentContainerStyle={{ paddingBottom: spacing.xl }}
@@ -383,7 +387,7 @@ export default function OrgScreen() {
                 <Ionicons
                   name="layers-outline"
                   size={16}
-                  color={colors.goldText}
+                  color={palette.goldText}
                 />
                 <Text style={styles.dirCardName}>{d.name}</Text>
                 {!d.leadership.director ? (
@@ -406,7 +410,7 @@ export default function OrgScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={14}
-                  color={colors.goldText}
+                  color={palette.goldText}
                 />
               </View>
             </Pressable>
@@ -421,8 +425,8 @@ export default function OrgScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
-              colors={[colors.gold]}
+              tintColor={palette.gold}
+              colors={[palette.gold]}
             />
           }
           contentContainerStyle={{ paddingBottom: spacing.xl }}
@@ -436,7 +440,7 @@ export default function OrgScreen() {
           {tree.regions.map((region) => (
             <View key={region.id} style={{ marginBottom: spacing.xs }}>
               <View style={styles.regionHeader}>
-                <Ionicons name="globe-outline" size={16} color={colors.goldText} />
+                <Ionicons name="globe-outline" size={16} color={palette.goldText} />
                 <Text style={styles.regionName}>{region.name}</Text>
                 <Text style={styles.count}>{region.states.length} states</Text>
               </View>
@@ -491,19 +495,19 @@ export default function OrgScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingTop: spacing.xs,
   },
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     padding: 3,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
@@ -515,21 +519,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   segmentText: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   segmentTextActive: {
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   dirCard: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -542,12 +546,12 @@ const styles = StyleSheet.create({
   dirCardName: {
     ...typography.body,
     fontWeight: "700",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   dirCardMeta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   dirCardFooter: {
@@ -560,21 +564,21 @@ const styles = StyleSheet.create({
   dirCardLink: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.goldText,
+    color: palette.goldText,
   },
   dirVacantPill: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.full,
-    backgroundColor: colors.warningSoft,
+    backgroundColor: palette.warningSoft,
   },
   dirVacantText: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.warning,
+    color: palette.warning,
   },
   primaryChip: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     borderRadius: radius.full,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -583,24 +587,24 @@ const styles = StyleSheet.create({
   primaryChipText: {
     ...typography.footnote,
     fontWeight: "700",
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   secondaryChip: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.full,
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     alignSelf: "center",
   },
   secondaryChipText: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   node: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.sm,
@@ -630,24 +634,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
-    color: colors.goldText,
+    color: palette.goldText,
     flex: 1,
   },
   stateName: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   zoneBlock: { marginTop: spacing.sm, paddingLeft: spacing.xs },
   zoneName: {
     ...typography.callout,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   districtBlock: { marginTop: spacing.xs, paddingLeft: spacing.md },
   districtName: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   branchRow: {
     minHeight: 38,
@@ -658,10 +662,10 @@ const styles = StyleSheet.create({
   },
   branchName: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   count: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

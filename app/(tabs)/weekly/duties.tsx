@@ -15,7 +15,9 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { EmptyPanel, InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function periodKeyFor(cadence: MyReportTemplate["cadence"]): string {
   const now = new Date();
@@ -44,6 +46,7 @@ function cadenceLabel(t: MyReportTemplate): string {
 }
 
 export default function DutiesScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams<{ submit?: string }>();
@@ -299,19 +302,19 @@ export default function DutiesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { padding: spacing.md, gap: spacing.xs },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   cardTitle: {
     fontFamily: fonts.semibold,
     fontSize: typography.title3.fontSize,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  cardMeta: { ...typography.caption, color: colors.textMuted },
-  scope: { ...typography.caption, color: colors.textMuted },
-  dataRow: { ...typography.body, color: colors.textPrimary },
+  cardMeta: { ...typography.caption, color: palette.textMuted },
+  scope: { ...typography.caption, color: palette.textMuted },
+  dataRow: { ...typography.body, color: palette.textPrimary },
   dataKey: { fontFamily: fonts.medium, textTransform: "capitalize" },
   scopePicker: {
     flexDirection: "row",
@@ -321,12 +324,12 @@ const styles = StyleSheet.create({
   },
   scopeChip: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     borderRadius: radius.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  scopeChipActive: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
-  scopeChipText: { ...typography.caption, color: colors.textMuted },
-  scopeChipTextActive: { color: colors.gold },
+  scopeChipActive: { borderColor: palette.gold, backgroundColor: palette.goldSoft },
+  scopeChipText: { ...typography.caption, color: palette.textMuted },
+  scopeChipTextActive: { color: palette.gold },
 });

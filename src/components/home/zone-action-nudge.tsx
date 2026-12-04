@@ -4,8 +4,8 @@ import { RollupStatus, formatWeekEndingLabel, type ZoneSummaryResponse } from "@
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { rollupLabel, rollupTone } from "@/src/components/weekly/status";
-import { colors, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 function zoneNudgeCopy(zone: ZoneSummaryResponse) {
   const { summary, rollup } = zone;
@@ -62,8 +62,9 @@ export function ZoneActionNudge({
   zone: ZoneSummaryResponse;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const copy = zoneNudgeCopy(zone);
-  const { palette } = useTheme();
+
 
   return (
     <Pressable
@@ -90,7 +91,7 @@ export function ZoneActionNudge({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     padding: spacing.md,
   },
@@ -112,12 +113,12 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   trailing: {
     flexDirection: "row",
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
   },
   action: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     fontWeight: "600",
   },
 });

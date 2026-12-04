@@ -2,8 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { outstandingBranches, type ZoneReportBranchRow } from "@repo/types";
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
-import { colors, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 import { submissionLabel, submissionTone } from "./status";
 
 export function ExceptionCard({
@@ -13,8 +13,9 @@ export function ExceptionCard({
   branches: ZoneReportBranchRow[];
   onOpenReport: (reportId: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const rows = outstandingBranches(branches);
-  const { palette } = useTheme();
+
   if (rows.length === 0) return null;
 
   return (
@@ -46,18 +47,18 @@ export function ExceptionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     padding: spacing.md,
     gap: spacing.sm,
   },
   title: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   body: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   row: {
     minHeight: 44,
@@ -68,7 +69,7 @@ const styles = StyleSheet.create({
   },
   branch: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   pressed: {

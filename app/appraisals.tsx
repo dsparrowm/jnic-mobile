@@ -20,7 +20,9 @@ import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { StatusPill } from "@/src/components/premium/controls";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const PERIODS = [
   { value: "MID_YEAR", label: "Mid-year" },
@@ -34,6 +36,7 @@ function periodLabel(p: string) {
 }
 
 export default function AppraisalsScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const now = new Date();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [period, setPeriod] = useState<string>("YEAR_END");
@@ -336,20 +339,20 @@ export default function AppraisalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   body: {
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.xl,
     gap: spacing.md,
   },
   countsCard: { padding: spacing.md, gap: spacing.sm },
-  countsTitle: { ...typography.title3, color: colors.textPrimary },
+  countsTitle: { ...typography.title3, color: palette.textPrimary },
   countsRow: { flexDirection: "row", gap: spacing.md },
   countCell: { flex: 1, alignItems: "center", gap: 2 },
-  countNum: { ...typography.title2, color: colors.goldText },
-  countLabel: { ...typography.caption, color: colors.textMuted },
-  countsHint: { ...typography.caption, color: colors.textMuted },
+  countNum: { ...typography.title2, color: palette.goldText },
+  countLabel: { ...typography.caption, color: palette.textMuted },
+  countsHint: { ...typography.caption, color: palette.textMuted },
   flushCard: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   row: {
     flexDirection: "row",
@@ -359,19 +362,19 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
+    borderTopColor: palette.borderSubtle,
   },
-  rowTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  rowMeta: { ...typography.caption, color: colors.textMuted },
+  rowTitle: { ...typography.bodyStrong, color: palette.textPrimary },
+  rowMeta: { ...typography.caption, color: palette.textMuted },
   muted: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
     paddingVertical: spacing.sm,
   },
   picker: {
     borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderSubtle,
+    borderColor: palette.borderSubtle,
     overflow: "hidden",
   },
   pickerRow: {
@@ -379,9 +382,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: 2,
   },
-  pickerName: { ...typography.bodyStrong, color: colors.textPrimary },
-  pickerMeta: { ...typography.caption, color: colors.textMuted },
-  scoreLabel: { ...typography.caption, color: colors.textMuted },
+  pickerName: { ...typography.bodyStrong, color: palette.textPrimary },
+  pickerMeta: { ...typography.caption, color: palette.textMuted },
+  scoreLabel: { ...typography.caption, color: palette.textMuted },
   sheetActions: { flexDirection: "row", gap: spacing.sm },
   empty: {
     padding: layout.screenPad,
@@ -389,10 +392,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  emptyTitle: { ...typography.title3, color: colors.textPrimary },
+  emptyTitle: { ...typography.title3, color: palette.textPrimary },
   emptyBody: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
 });

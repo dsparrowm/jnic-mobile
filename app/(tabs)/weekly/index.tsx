@@ -55,7 +55,9 @@ import {
   rollupLabel,
   rollupTone,
 } from "@/src/components/weekly/status";
-import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function compactDirectorateLabel(label: string): string {
   if (label.length <= 12) return label;
@@ -85,6 +87,7 @@ function templateDueLabel(template: MyReportTemplate): string {
 }
 
 export default function WeeklyIndexScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ forward?: string }>();
@@ -347,8 +350,8 @@ export default function WeeklyIndexScreen() {
               setRefreshing(true);
               void load();
             }}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
+            tintColor={palette.gold}
+            colors={[palette.gold]}
           />
         }
       >
@@ -409,7 +412,7 @@ export default function WeeklyIndexScreen() {
                     <Ionicons
                       name="chevron-forward"
                       size={18}
-                      color={colors.textMuted}
+                      color={palette.textMuted}
                     />
                   </Pressable>
                 </SurfaceCard>
@@ -502,7 +505,7 @@ export default function WeeklyIndexScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color={colors.textMuted}
+                  color={palette.textMuted}
                 />
               </Pressable>
             </SurfaceCard>
@@ -762,10 +765,10 @@ export default function WeeklyIndexScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   flex: {
     flex: 1,
@@ -793,15 +796,15 @@ const styles = StyleSheet.create({
   },
   captionLine: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   kicker: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   cardTitle: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
   forwardRow: {

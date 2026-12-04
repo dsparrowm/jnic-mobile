@@ -9,11 +9,14 @@ import type {
 } from "@repo/types";
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 import { BranchRows } from "./branch-rows";
 import { rollupLabel, rollupTone } from "./status";
 
 function RollupPill({ rollup }: { rollup: RollupInfo }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return <StatusPill label={rollupLabel(rollup.status)} tone={rollupTone(rollup.status)} />;
 }
 
@@ -26,6 +29,7 @@ export function ZoneCard({
   onOpenReport: (reportId: string) => void;
   defaultOpen?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [open, setOpen] = useState(defaultOpen);
   const forwarded = "forwarded" in zone ? zone.forwarded : true;
   const name = zone.zone.name;
@@ -52,7 +56,7 @@ export function ZoneCard({
         <Ionicons
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color={colors.textMuted}
+          color={palette.textMuted}
         />
       </Pressable>
       {open ? (
@@ -75,6 +79,7 @@ export function StateCard({
   state: NationalStateSummary;
   onOpenReport: (reportId: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [open, setOpen] = useState(true);
   return (
     <View style={styles.stateWrap}>
@@ -97,7 +102,7 @@ export function StateCard({
         <Ionicons
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color={colors.textMuted}
+          color={palette.textMuted}
         />
       </Pressable>
       {open
@@ -114,7 +119,7 @@ export function StateCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   head: {
     minHeight: 64,
     flexDirection: "row",
@@ -134,16 +139,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   meta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 4,
   },
   awaiting: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
   },

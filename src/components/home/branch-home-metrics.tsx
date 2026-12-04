@@ -2,8 +2,8 @@ import { StyleSheet, Text, View } from "react-native";
 import type { PastorHomeWeekReport } from "@repo/types";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 function MetricCell({
   label,
@@ -16,7 +16,8 @@ function MetricCell({
   money?: boolean;
   currency?: string;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   const display =
     value == null
       ? "—"
@@ -43,10 +44,11 @@ export function BranchHomeMetrics({
 }: {
   report: PastorHomeWeekReport | null;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const attendance = report?.attendance;
   const finance = report?.finance;
   const currency = finance?.currency ?? "NGN";
-  const { palette } = useTheme();
+
 
   return (
     <View style={styles.root}>
@@ -78,13 +80,13 @@ export function BranchHomeMetrics({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     gap: spacing.sm,
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   card: {
     padding: spacing.md,
@@ -97,22 +99,22 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     borderRadius: radius.md,
     padding: spacing.sm,
     gap: 4,
   },
   label: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   value: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "700",
   },
   divider: {
     height: 1,
-    backgroundColor: colors.borderSubtle,
+    backgroundColor: palette.borderSubtle,
   },
 });

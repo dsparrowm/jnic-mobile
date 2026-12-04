@@ -4,8 +4,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { api, type AuthUser } from "@/src/lib/api";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 const OFFICE_LABELS: Record<string, string> = {
   DIRECTOR: "Director",
@@ -18,10 +18,11 @@ const OFFICE_LABELS: Record<string, string> = {
 
 /** Directorate line for dual-seat people — their seat + link to the roster. */
 export function DirectorateCard({ user }: { user: AuthUser }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const directorate = user.directorate;
   const [dueCount, setDueCount] = useState<number | null>(null);
-  const { palette } = useTheme();
+
 
   useEffect(() => {
     if (!directorate) return;
@@ -66,7 +67,7 @@ export function DirectorateCard({ user }: { user: AuthUser }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   row: {
     flexDirection: "row",
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -86,8 +87,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: "600",
     fontFamily: fonts.display,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  detail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
-  due: { ...typography.caption, color: colors.goldText, marginTop: 3 },
+  detail: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
+  due: { ...typography.caption, color: palette.goldText, marginTop: 3 },
 });

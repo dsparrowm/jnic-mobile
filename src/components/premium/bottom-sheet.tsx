@@ -8,7 +8,9 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius, spacing } from "@/src/theme/tokens";
+import { radius, spacing, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 /**
  * A real bottom sheet on every platform: dimmed backdrop that taps to dismiss,
@@ -28,6 +30,7 @@ export function BottomSheet({
   /** Wrap the body in a ScrollView for form-style sheets. */
   scrollable?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -73,7 +76,7 @@ export function BottomSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: "flex-end",
@@ -87,10 +90,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.overlay,
+    backgroundColor: palette.overlay,
   },
   sheet: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.md,

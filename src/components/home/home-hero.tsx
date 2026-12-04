@@ -9,13 +9,15 @@ import type { AuthUser } from "@/src/lib/api";
 import { isHqUser } from "@/src/lib/auth";
 import { Avatar } from "@/src/components/ui";
 import {
-  colors,
   fonts,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function HomeHero({
   user,
@@ -36,6 +38,7 @@ export function HomeHero({
   statusLine?: string | null;
   trailing?: ReactNode;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const light = tone === "light";
   const name = greetingName(user);
 
@@ -107,20 +110,20 @@ export function HomeHero({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   hero: {
     position: "relative",
-    backgroundColor: colors.navy,
+    backgroundColor: palette.navy,
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.lg,
   },
   lightHero: {
     position: "relative",
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   trailingAnchor: {
     position: "absolute",
@@ -141,16 +144,16 @@ const styles = StyleSheet.create({
   },
   greeting: {
     ...typography.footnote,
-    color: colors.textOnNavyMuted,
+    color: palette.textOnNavyMuted,
   },
   name: {
     ...typography.title2,
-    color: colors.textOnNavy,
+    color: palette.textOnNavy,
   },
   wordmark: {
     ...typography.overline,
     letterSpacing: 2.4,
-    color: colors.gold,
+    color: palette.gold,
   },
   lightGreeting: {
     fontSize: 30,
@@ -158,18 +161,18 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     letterSpacing: -0.4,
     lineHeight: 38,
-    color: colors.textOnNavy,
+    color: palette.textOnNavy,
     marginTop: 4,
   },
   lightMeta: {
     ...typography.caption,
     letterSpacing: 0.6,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 18,
   },
   goldRule: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.goldBorder,
+    backgroundColor: palette.goldBorder,
     marginTop: spacing.lg,
   },
   roleBadge: {
@@ -177,15 +180,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: radius.full,
-    backgroundColor: colors.goldSoft,
+    backgroundColor: palette.goldSoft,
   },
   roleText: {
     ...typography.overline,
-    color: colors.goldText,
+    color: palette.goldText,
   },
   week: {
     ...typography.caption,
-    color: colors.textOnNavyMuted,
+    color: palette.textOnNavyMuted,
     marginTop: spacing.md,
   },
 });

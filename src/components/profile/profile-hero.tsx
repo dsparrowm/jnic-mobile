@@ -4,8 +4,8 @@ import { formatRole } from "@/src/lib/format";
 import type { AuthUser } from "@/src/lib/api";
 import { Avatar } from "@/src/components/ui";
 import { StatusPill } from "@/src/components/premium/controls";
-import { colors, layout, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
+import { layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 export function ProfileHero({
   user,
@@ -24,7 +24,8 @@ export function ProfileHero({
   uploading?: boolean;
   onPhotoPress: () => void;
 }) {
-  const { palette } = useTheme();
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <View
       style={[
@@ -78,15 +79,15 @@ export function ProfileHero({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   hero: {
     alignItems: "center",
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.lg,
     gap: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   avatarWrap: {
     marginBottom: spacing.sm,
@@ -98,27 +99,27 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: radius.full,
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.bgBase,
+    borderColor: palette.bgBase,
   },
   name: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     textAlign: "center",
   },
   title: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
     marginTop: spacing.xs,
     textAlign: "center",
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
   pressed: {

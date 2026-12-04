@@ -16,7 +16,9 @@ import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { formatCount, formatMoney, humanizeStatus } from "@/src/lib/format";
-import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function totalsPreview(totals: MonthlySummaryRecord["totals"]) {
   if (!totals) return null;
@@ -28,6 +30,7 @@ function totalsPreview(totals: MonthlySummaryRecord["totals"]) {
 }
 
 function TotalsPreview({ record }: { record: MonthlySummaryRecord }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const preview = totalsPreview(record.totals);
   if (!preview) return null;
   return (
@@ -62,6 +65,7 @@ const MONTH_NAMES = [
 ];
 
 export default function ApprovalsScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const now = new Date();
   const [pending, setPending] = useState<MonthlySummaryRecord[]>([]);
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -173,7 +177,7 @@ export default function ApprovalsScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
+              tintColor={palette.gold}
             />
           }
           ListHeaderComponent={
@@ -348,10 +352,10 @@ export default function ApprovalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingTop: spacing.xs,
   },
@@ -361,12 +365,12 @@ const styles = StyleSheet.create({
   },
   sub: {
     ...typography.callout,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.md,
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.sm,
   },
   cardTop: {
@@ -378,18 +382,18 @@ const styles = StyleSheet.create({
   },
   sectionInline: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   card: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.goldSoft,
+    borderColor: palette.goldSoft,
   },
   mutedRow: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
@@ -403,22 +407,22 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   cardTitle: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   cardPeriod: {
     fontFamily: fonts.display,
     fontSize: 20,
     lineHeight: 24,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   cardMeta: {
     ...typography.footnote,
     marginTop: 4,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   monthRow: {
     flexDirection: "row",
@@ -430,13 +434,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     alignItems: "center",
     justifyContent: "center",
   },
   monthBtnText: {
     fontSize: 22,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   actionPair: {
@@ -448,14 +452,14 @@ const styles = StyleSheet.create({
   returnBtn: {
     borderRadius: radius.md,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.error,
+    borderColor: palette.error,
     minHeight: 48,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
   },
   returnBtnText: {
     ...typography.bodyStrong,
-    color: colors.error,
+    color: palette.error,
   },
   previewRow: {
     flexDirection: "row",
@@ -464,24 +468,24 @@ const styles = StyleSheet.create({
   },
   previewLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   previewValue: {
     fontFamily: fonts.display,
     fontSize: 20,
     lineHeight: 24,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
   emptyWrap: { marginBottom: spacing.md },
   emptyLine: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.md,
   },
   error: {
     ...typography.footnote,
-    color: colors.error,
+    color: palette.error,
     marginBottom: spacing.sm,
   },
 });

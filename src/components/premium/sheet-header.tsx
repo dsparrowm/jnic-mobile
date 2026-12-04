@@ -1,6 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function SheetHeader({
   title,
@@ -13,6 +15,7 @@ export function SheetHeader({
   onClose: () => void;
   closeDisabled?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.wrap}>
       <View style={styles.handle} />
@@ -32,14 +35,14 @@ export function SheetHeader({
             pressed && !closeDisabled && styles.pressed,
           ]}
         >
-          <Ionicons name="close" size={20} color={colors.textPrimary} />
+          <Ionicons name="close" size={20} color={palette.textPrimary} />
         </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   wrap: {
     paddingBottom: spacing.md,
   },
@@ -47,7 +50,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: radius.full,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     alignSelf: "center",
     marginBottom: spacing.md,
   },
@@ -63,18 +66,18 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   subtitle: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   close: {
     width: 44,
     height: 44,
     borderRadius: radius.full,
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     alignItems: "center",
     justifyContent: "center",
   },

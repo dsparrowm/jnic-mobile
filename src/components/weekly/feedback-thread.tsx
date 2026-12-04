@@ -4,7 +4,9 @@ import { canReplyToFeedback, type FeedbackRecord } from "@repo/types";
 import { api, ApiError } from "@/src/lib/api";
 import { Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { InlineNotice } from "@/src/components/premium/states";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function FeedbackThread({
   reportId,
@@ -17,6 +19,7 @@ export function FeedbackThread({
   canCompose: boolean;
   onComposerFocus?: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [items, setItems] = useState<FeedbackRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -159,17 +162,17 @@ export function FeedbackThread({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   wrap: {
     gap: spacing.sm,
     paddingTop: spacing.md,
   },
   title: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   item: {
-    backgroundColor: colors.bgSubtle,
+    backgroundColor: palette.bgSubtle,
     borderRadius: 12,
     padding: spacing.md,
   },
@@ -181,22 +184,22 @@ const styles = StyleSheet.create({
   },
   from: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   replyAction: {
     ...typography.caption,
-    color: colors.goldText,
+    color: palette.goldText,
     fontWeight: "700",
   },
   body: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 4,
   },
   meta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 4,
   },
   composer: {
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
   },
   replyLabel: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     flex: 1,
   },
   input: {
