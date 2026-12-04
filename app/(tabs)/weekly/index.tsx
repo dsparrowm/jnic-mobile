@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   RollupStatus,
@@ -23,7 +23,7 @@ import {
   type ZoneReportBranchRow,
   type ZoneSummaryResponse,
 } from "@repo/types";
-import { api, ApiError } from "@/src/lib/api";
+import { api, ApiError, type MyReportTemplate } from "@/src/lib/api";
 import {
   canSubmitWeekly,
   isDistrictPastor,
@@ -46,6 +46,7 @@ import { ExceptionCard } from "@/src/components/weekly/exceptions";
 import { StateCard, ZoneCard } from "@/src/components/weekly/hierarchy";
 import { TotalsCard } from "@/src/components/weekly/totals-card";
 import { ReportsHero } from "@/src/components/weekly/reports-hero";
+import { DualHatSegmented } from "@/src/components/field-clarity";
 import { WeekPicker } from "@/src/components/weekly/week-picker";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import {
@@ -56,9 +57,37 @@ import {
 } from "@/src/components/weekly/status";
 import { colors, layout, spacing, typography } from "@/src/theme/tokens";
 
+function compactDirectorateLabel(label: string): string {
+  if (label.length <= 12) return label;
+  const acronym = label
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+  return acronym.length >= 2 ? acronym : label;
+}
+
+function templateDueLabel(template: MyReportTemplate): string {
+  if (template.cadence === "WEEKLY") return "Due Monday 12:00";
+  if (template.cadence === "MONTHLY" && template.dueDay) {
+    const suffix =
+      template.dueDay === 1
+        ? "st"
+        : template.dueDay === 2
+          ? "nd"
+          : template.dueDay === 3
+            ? "rd"
+            : "th";
+    return `Due ${template.dueDay}${suffix} of the month`;
+  }
+  return `${template.cadence.charAt(0)}${template.cadence.slice(1).toLowerCase()} report`;
+}
+
 export default function WeeklyIndexScreen() {
   const { user } = useAuth();
   const router = useRouter();
+  const routeParams = useLocalSearchParams<{ forward?: string }>();
   const insets = useSafeAreaInsets();
   const [weekOf, setWeekOf] = useState(() => computeWeekOf(getTodayInLagos()));
   const [branchReport, setBranchReport] = useState<WeeklyReportRecord | null>(
@@ -78,6 +107,14 @@ export default function WeeklyIndexScreen() {
   const [error, setError] = useState<string | null>(null);
   const [branchKnown, setBranchKnown] = useState(true);
   const [forwarding, setForwarding] = useState(false);
+  const [reportLine, setReportLine] = useState<"territory" | "directorate">(
+    "territory",
+  );
+  const [directorateTemplates, setDirectorateTemplates] = useState<
+    MyReportTemplate[] | null
+  >(null);
+  const [directorateError, setDirectorateError] = useState<string | null>(null);
+  const autoForwardRequested = useRef(false);
 
   const canSubmit = canSubmitWeekly(user);
   const isAdmin = user?.role === "ADMIN";
@@ -87,6 +124,25 @@ export default function WeeklyIndexScreen() {
   const statePastor = isStatePastor(user);
   const regional = isRegionalPastor(user);
   const hq = isHqUser(user);
+  const territoryPastor = Boolean(
+    user?.role === "BRANCH_PASTOR" ||
+      districtPastor ||
+      zonal ||
+      statePastor ||
+      regional,
+  );
+  const missingHomeBranch = territoryPastor && !user?.branchId;
+  const hasDirectorateLine = Boolean(
+    user?.directorate?.directorateId ||
+      user?.directorate?.directorateName ||
+      user?.hrPersonnel,
+  );
+  const directorateLabel = user?.directorate?.directorateName
+    ? user.directorate.directorateName.replace(/\s+Directorate$/i, "")
+    : user?.hrPersonnel
+      ? "HR Desk"
+      : "Directorate";
+  const showTerritory = reportLine === "territory";
 
   const load = useCallback(async () => {
     setError(null);
@@ -146,6 +202,48 @@ export default function WeeklyIndexScreen() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (routeParams.forward === "zone") {
+      setReportLine("territory");
+    }
+  }, [routeParams.forward]);
+
+  useEffect(() => {
+    if (
+      loading ||
+      autoForwardRequested.current ||
+      routeParams.forward !== "zone" ||
+      !zone
+    ) {
+      return;
+    }
+    autoForwardRequested.current = true;
+    confirmForward("zone", outstandingBranches(zone.branches));
+  }, [loading, routeParams.forward, zone]);
+
+  useEffect(() => {
+    if (
+      reportLine !== "directorate" ||
+      !hasDirectorateLine ||
+      directorateTemplates !== null
+    ) {
+      return;
+    }
+    let active = true;
+    setDirectorateError(null);
+    api
+      .listMyReportTemplates()
+      .then((templates) => {
+        if (active) setDirectorateTemplates(templates);
+      })
+      .catch(() => {
+        if (active) setDirectorateError("Could not load directorate reports.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [directorateTemplates, hasDirectorateLine, reportLine]);
+
   function openReport(id: string) {
     router.push(`/weekly/${id}`);
   }
@@ -200,7 +298,7 @@ export default function WeeklyIndexScreen() {
     })();
   }
 
-  const subtitle = isAdmin || member
+  const territorySubtitle = isAdmin || member
     ? "Directorate line"
     : hq
     ? "National weekly reports"
@@ -213,6 +311,10 @@ export default function WeeklyIndexScreen() {
           : districtPastor
             ? "District weekly reports"
             : "Your weekly report";
+  const subtitle =
+    reportLine === "directorate"
+      ? `${directorateLabel} reports`
+      : territorySubtitle;
 
   const heroMeta = [
     user?.branchName,
@@ -251,15 +353,88 @@ export default function WeeklyIndexScreen() {
         }
       >
         <View style={styles.body}>
-          {!isAdmin && !member ? (
+          {hasDirectorateLine ? (
+            <DualHatSegmented
+              options={[
+                { id: "territory", label: "Territory (Weekly)" },
+                {
+                  id: "directorate",
+                  label: `${compactDirectorateLabel(directorateLabel)} (D1–D6)`,
+                },
+              ]}
+              value={reportLine}
+              onChange={setReportLine}
+            />
+          ) : null}
+
+          {reportLine === "directorate" ? (
+            <>
+              <SectionHeader
+                title="Directorate reports"
+                meta={directorateLabel}
+              />
+              {directorateError ? (
+                <InlineNotice message={directorateError} />
+              ) : null}
+              {directorateTemplates === null && !directorateError ? (
+                <ScreenSkeleton />
+              ) : null}
+              {directorateTemplates?.length === 0 ? (
+                <EmptyPanel
+                  icon="clipboard-outline"
+                  title="No directorate report due"
+                  body="D1–D6 filings for your unit, desk and directorate seats will appear here when they are due."
+                />
+              ) : null}
+              {directorateTemplates?.slice(0, 4).map((template) => (
+                <SurfaceCard key={template.id} style={styles.card}>
+                  <Pressable
+                    style={styles.row}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/weekly/duties",
+                        params: { submit: template.id },
+                      })
+                    }
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.kicker}>{template.name}</Text>
+                      <Text style={styles.cardTitle}>
+                        File {template.code} · {template.directorate.name}
+                      </Text>
+                      <Text style={styles.captionLine}>
+                        {templateDueLabel(template)} · Tap to open the report form
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                </SurfaceCard>
+              ))}
+              {directorateTemplates !== null ? (
+                <PrimaryButton
+                  label="Open all directorate duties"
+                  onPress={() => router.push("/weekly/duties")}
+                />
+              ) : null}
+            </>
+          ) : null}
+
+          {showTerritory && !isAdmin && !member ? (
             <SurfaceCard style={styles.weekCard}>
               <WeekPicker weekOf={weekOf} onChange={setWeekOf} />
             </SurfaceCard>
           ) : null}
-          {error ? <InlineNotice message={error} /> : null}
-          {loading ? <ScreenSkeleton /> : null}
+          {error && showTerritory ? <InlineNotice message={error} /> : null}
+          {showTerritory && missingHomeBranch && !loading ? (
+            <InlineNotice message="Weekly submission is unavailable because no home branch is assigned to this account. Ask HR or Administration to assign your home branch; territory review remains available below." />
+          ) : null}
+          {loading && showTerritory ? <ScreenSkeleton /> : null}
 
-          {!loading && canSubmit ? (
+          {showTerritory && !loading && canSubmit ? (
             <>
               <SectionHeader title="My branch" />
               <SurfaceCard style={styles.card}>
@@ -311,7 +486,7 @@ export default function WeeklyIndexScreen() {
             </>
           ) : null}
 
-          {!loading ? (
+          {showTerritory && !loading && !hasDirectorateLine ? (
             <SurfaceCard style={styles.card}>
               <Pressable
                 style={styles.row}
@@ -333,7 +508,7 @@ export default function WeeklyIndexScreen() {
             </SurfaceCard>
           ) : null}
 
-          {!loading && isAdmin ? (
+          {showTerritory && !loading && isAdmin ? (
             <EmptyPanel
               icon="document-text-outline"
               title="Nothing else to file"
@@ -341,7 +516,7 @@ export default function WeeklyIndexScreen() {
             />
           ) : null}
 
-          {!loading && member ? (
+          {showTerritory && !loading && member ? (
             <EmptyPanel
               icon="document-text-outline"
               title="All your filings live in Directorate duties"
@@ -349,7 +524,7 @@ export default function WeeklyIndexScreen() {
             />
           ) : null}
 
-          {!loading && district ? (
+          {showTerritory && !loading && district ? (
             <>
               <SectionHeader title="District review" meta={district.district.name} />
               <ExceptionCard
@@ -399,7 +574,7 @@ export default function WeeklyIndexScreen() {
             </>
           ) : null}
 
-          {!loading && zone ? (
+          {showTerritory && !loading && zone ? (
             <>
               <SectionHeader title="Zone review" meta={zone.zone.name} />
               <ExceptionCard
@@ -436,7 +611,7 @@ export default function WeeklyIndexScreen() {
             </>
           ) : null}
 
-          {!loading && state ? (
+          {showTerritory && !loading && state ? (
             <>
               <SectionHeader title="State review" meta={state.state.name} />
               <ExceptionCard
@@ -484,7 +659,7 @@ export default function WeeklyIndexScreen() {
             </>
           ) : null}
 
-          {!loading && region ? (
+          {showTerritory && !loading && region ? (
             <>
               <SectionHeader title="Region review" meta={region.region.name} />
               <ExceptionCard
@@ -547,7 +722,7 @@ export default function WeeklyIndexScreen() {
             </>
           ) : null}
 
-          {!loading && hq && national ? (
+          {showTerritory && !loading && hq && national ? (
             <>
               <SectionHeader title="National overview" />
               <ExceptionCard

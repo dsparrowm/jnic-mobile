@@ -40,9 +40,7 @@ export function DirectorateCard({ user }: { user: AuthUser }) {
       <SurfaceCard style={styles.card}>
         <Pressable
           style={styles.row}
-          onPress={() =>
-            router.push(`/directorates/${directorate.directorateId}` as never)
-          }
+          onPress={() => router.push("/weekly/duties" as never)}
         >
           <View style={styles.icon}>
             <Ionicons name="layers-outline" size={18} color={colors.goldText} />

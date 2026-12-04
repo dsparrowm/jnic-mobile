@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -46,6 +46,7 @@ function cadenceLabel(t: MyReportTemplate): string {
 export default function DutiesScreen() {
   const { user } = useAuth();
   const router = useRouter();
+  const params = useLocalSearchParams<{ submit?: string }>();
   const insets = useSafeAreaInsets();
   const [templates, setTemplates] = useState<MyReportTemplate[]>([]);
   const [queue, setQueue] = useState<TemplateReportRecord[]>([]);
@@ -57,6 +58,7 @@ export default function DutiesScreen() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const autoOpened = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +87,14 @@ export default function DutiesScreen() {
     setAnswers({});
     setFormError(null);
   }
+
+  useEffect(() => {
+    if (loading || autoOpened.current || !params.submit) return;
+    const target = templates.find((template) => template.id === params.submit);
+    if (!target) return;
+    autoOpened.current = true;
+    openSubmit(target);
+  }, [loading, params.submit, templates]);
 
   async function sendReport() {
     if (!submitting) return;
