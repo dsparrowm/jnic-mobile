@@ -17,6 +17,7 @@ import {
   type ServiceUnitRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
+import { canAccessPeople } from "@/src/lib/auth";
 import {
   Chip,
   ChipRow,
@@ -57,7 +58,7 @@ export default function DirectorateDetailScreen() {
   const { user } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const isBranchPastor = user?.role === Role.BRANCH_PASTOR;
-  const canManageSeats = isAdmin || user?.hrPersonnel === true;
+  const canManageSeats = canAccessPeople(user);
 
   const [detail, setDetail] = useState<DirectorateDetail | null>(null);
   const [units, setUnits] = useState<ServiceUnitRecord[]>([]);

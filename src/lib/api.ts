@@ -89,6 +89,7 @@ export interface UserRecord {
   regionName?: string | null;
   districtName?: string | null;
   directorate?: AuthUser["directorate"];
+  hrAccess?: AuthUser["hrAccess"];
   onboardingTokenExpiry: string | null;
   createdAt: string;
 }

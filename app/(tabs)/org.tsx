@@ -34,6 +34,8 @@ import {
   type CreateKind,
 } from "@/src/components/org/create-unit-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
+import { isAdmin } from "@/src/lib/auth";
+import { useAuth } from "@/src/lib/session";
 import {
   layout,
   radius,
@@ -58,6 +60,8 @@ function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
 export default function OrgScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
+  const { user } = useAuth();
+  const canManageOrg = isAdmin(user);
   const [tree, setTree] = useState<OrgTreeResponse>({
     regions: [],
     unassignedStates: [],
@@ -68,7 +72,7 @@ export default function OrgScreen() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const params = useLocalSearchParams<{ view?: string }>();
   const [view, setView] = useState<"territory" | "directorates">(
-    params.view === "directorates" ? "directorates" : "territory",
+    params.view === "directorates" || !canManageOrg ? "directorates" : "territory",
   );
   const [directorates, setDirectorates] = useState<DirectorateRecord[]>([]);
   const [dirLoaded, setDirLoaded] = useState(false);
@@ -112,8 +116,10 @@ export default function OrgScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await api.getOrgTree();
-      setTree(data);
+      if (canManageOrg) {
+        const data = await api.getOrgTree();
+        setTree(data);
+      }
       try {
         setDirectorates(await api.listDirectorates());
         setDirLoaded(true);
@@ -126,11 +132,15 @@ export default function OrgScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [canManageOrg]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!canManageOrg && view === "territory") setView("directorates");
+  }, [canManageOrg, view]);
 
   function toggle(id: string) {
     setExpanded((e) => ({ ...e, [id]: !e[id] }));
@@ -171,21 +181,23 @@ export default function OrgScreen() {
           <Text style={styles.count}>
             {plural(state.zones.length, "zone")} · {plural(branchCount, "branch")}
           </Text>
-          <Pressable
-            accessibilityLabel={`Move ${state.name} to a region`}
-            onPress={() => {
-              setMoveState(state);
-              setMoveRegionId(currentRegionOf(state.id));
-            }}
-            hitSlop={8}
-            style={{ padding: spacing.xs }}
-          >
-            <Ionicons
-              name="swap-horizontal-outline"
-              size={16}
-              color={palette.goldText}
-            />
-          </Pressable>
+          {canManageOrg ? (
+            <Pressable
+              accessibilityLabel={`Move ${state.name} to a region`}
+              onPress={() => {
+                setMoveState(state);
+                setMoveRegionId(currentRegionOf(state.id));
+              }}
+              hitSlop={8}
+              style={{ padding: spacing.xs }}
+            >
+              <Ionicons
+                name="swap-horizontal-outline"
+                size={16}
+                color={palette.goldText}
+              />
+            </Pressable>
+          ) : null}
         </Pressable>
         {open ? (
           <>
@@ -284,19 +296,21 @@ export default function OrgScreen() {
       />
 
       <View style={styles.segment}>
-        <Pressable
-          style={[styles.segmentBtn, view === "territory" && styles.segmentBtnActive]}
-          onPress={() => setView("territory")}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              view === "territory" && styles.segmentTextActive,
-            ]}
+        {canManageOrg ? (
+          <Pressable
+            style={[styles.segmentBtn, view === "territory" && styles.segmentBtnActive]}
+            onPress={() => setView("territory")}
           >
-            Territory
-          </Text>
-        </Pressable>
+            <Text
+              style={[
+                styles.segmentText,
+                view === "territory" && styles.segmentTextActive,
+              ]}
+            >
+              Territory
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           style={[
             styles.segmentBtn,
@@ -315,39 +329,39 @@ export default function OrgScreen() {
         </Pressable>
       </View>
 
-      {view === "territory" ? (
-      <ChipRow>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("region")}
-        >
-          <Text style={styles.secondaryChipText}>+ Region</Text>
-        </Pressable>
-        <Pressable
-          style={styles.primaryChip}
-          onPress={() => openCreate("state")}
-        >
-          <Text style={styles.primaryChipText}>+ State</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("zone")}
-        >
-          <Text style={styles.secondaryChipText}>+ Zone</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("district")}
-        >
-          <Text style={styles.secondaryChipText}>+ District</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("branch")}
-        >
-          <Text style={styles.secondaryChipText}>+ Branch</Text>
-        </Pressable>
-      </ChipRow>
+      {canManageOrg && view === "territory" ? (
+        <ChipRow>
+          <Pressable
+            style={styles.secondaryChip}
+            onPress={() => openCreate("region")}
+          >
+            <Text style={styles.secondaryChipText}>+ Region</Text>
+          </Pressable>
+          <Pressable
+            style={styles.primaryChip}
+            onPress={() => openCreate("state")}
+          >
+            <Text style={styles.primaryChipText}>+ State</Text>
+          </Pressable>
+          <Pressable
+            style={styles.secondaryChip}
+            onPress={() => openCreate("zone")}
+          >
+            <Text style={styles.secondaryChipText}>+ Zone</Text>
+          </Pressable>
+          <Pressable
+            style={styles.secondaryChip}
+            onPress={() => openCreate("district")}
+          >
+            <Text style={styles.secondaryChipText}>+ District</Text>
+          </Pressable>
+          <Pressable
+            style={styles.secondaryChip}
+            onPress={() => openCreate("branch")}
+          >
+            <Text style={styles.secondaryChipText}>+ Branch</Text>
+          </Pressable>
+        </ChipRow>
       ) : null}
 
       {error ? <InlineNotice message={error} /> : null}
@@ -484,13 +498,15 @@ export default function OrgScreen() {
         />
       </BottomSheet>
 
-      <CreateUnitSheet
-        kind={createKind}
-        regions={tree.regions}
-        allStates={allStates}
-        onClose={() => setCreateKind(null)}
-        onCreated={load}
-      />
+      {canManageOrg ? (
+        <CreateUnitSheet
+          kind={createKind}
+          regions={tree.regions}
+          allStates={allStates}
+          onClose={() => setCreateKind(null)}
+          onCreated={load}
+        />
+      ) : null}
     </View>
   );
 }

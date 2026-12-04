@@ -48,6 +48,7 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { humanizeStatus } from "@/src/lib/format";
 import { useAuth } from "@/src/lib/session";
+import { canAccessPeople } from "@/src/lib/auth";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   layout,
@@ -108,8 +109,7 @@ export default function PastorsScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const params = useLocalSearchParams<{ onboard?: string }>();
-  const canManage =
-    user?.role === Role.ADMIN || user?.hrPersonnel === true;
+  const canManage = canAccessPeople(user);
   const [items, setItems] = useState<PastorRecord[]>([]);
   const [summary, setSummary] = useState<PastorListSummary | null>(null);
   const [orgTree, setOrgTree] = useState<OrgTreeResponse>({ regions: [], unassignedStates: [] });

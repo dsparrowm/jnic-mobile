@@ -14,7 +14,7 @@ import { ScreenErrorState, ScreenSkeleton } from "@/src/components/premium/state
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { api, ApiError, type UserRecord } from "@/src/lib/api";
 import { buildAssignmentView } from "@/src/lib/assignment";
-import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
+import { canAccessPeople, isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
 import { formatMemberSince, formatRole } from "@/src/lib/format";
 import { useProfilePicture } from "@/src/hooks/use-profile-picture";
 import { useAuth } from "@/src/lib/session";
@@ -81,7 +81,7 @@ export default function ProfileScreen() {
       label: "Weekly reports",
       onPress: () => router.navigate("/weekly" as never),
     },
-    ...(!isHqUser(user)
+    ...(!isAdmin(user) && !isHqUser(user)
       ? [
           {
             label: "Library",
@@ -89,10 +89,10 @@ export default function ProfileScreen() {
           },
         ]
       : []),
-    ...(isAdmin(user)
+    ...(canAccessPeople(user)
       ? [
           {
-            label: "Pastors",
+            label: "People",
             onPress: () => router.navigate("/pastors" as never),
           },
         ]

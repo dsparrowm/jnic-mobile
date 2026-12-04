@@ -30,6 +30,7 @@ import { WeeklyHealthCard } from "@/src/components/home/weekly-health-card";
 import { useHomeDashboard } from "@/src/hooks/use-home-dashboard";
 import { api } from "@/src/lib/api";
 import { formatShortWeekLabel, todayWeekday } from "@/src/lib/format";
+import { canAccessRoute } from "@/src/lib/auth";
 import { openNotificationTarget } from "@/src/lib/notifications";
 import { useAuth } from "@/src/lib/session";
 import { useTheme } from "@/src/theme/theme-context";
@@ -183,7 +184,12 @@ function HqHome() {
               />
 
               <HomeMetrics dashboard={data} />
-              <AttentionList tasks={data.tasks} onTaskPress={openTask} />
+              <AttentionList
+                tasks={data.tasks.filter((task) =>
+                  canAccessRoute(user, TASK_ROUTES[task.kind]),
+                )}
+                onTaskPress={openTask}
+              />
               <WeeklyHealthCard dashboard={data} onPress={openPrimaryAction} />
               <AttendanceTrend points={data.attendanceTrend} />
               <RecentActivity

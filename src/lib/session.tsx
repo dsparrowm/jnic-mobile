@@ -56,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         regionName: me.regionName,
         districtName: me.districtName,
         directorate: me.directorate,
+        hrAccess: me.hrAccess,
         profilePicUrl: me.profilePicUrl,
       };
       const refreshToken = await getRefreshToken();

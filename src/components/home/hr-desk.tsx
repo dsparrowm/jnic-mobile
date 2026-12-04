@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import type { AuthUser } from "@/src/lib/api";
+import { getHrAccess } from "@/src/lib/auth";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 import { useThemedStyles } from "@/src/theme/theme-context";
@@ -85,12 +86,7 @@ const APPRAISALS_ROW: Row = {
 export function HrDeskCard({ user }: { user: AuthUser }) {
   const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
-  const access = user.hrAccess ?? {
-    personnel: user.hrPersonnel === true,
-    welfare: user.hrPersonnel === true,
-    discipline: user.hrPersonnel === true,
-    appraisals: user.hrPersonnel === true,
-  };
+  const access = getHrAccess(user);
 
   const rows: Row[] = [
     ...(access.personnel ? PERSONNEL_ROWS : []),
