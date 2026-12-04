@@ -93,20 +93,19 @@ export function PastorHome({ user }: { user: AuthUser }) {
   const openNotifications = () => router.push("/notifications" as never);
 
   const openReportNudge = () => {
-    if (!data) return;
+    if (!data) {
+      router.push("/weekly/submit" as never);
+      return;
+    }
     const { thisWeek } = data;
-    if (!thisWeek.report && thisWeek.submissionState === "PENDING") {
+    if (!thisWeek.report || thisWeek.report.editable) {
       router.push({
         pathname: "/weekly/submit",
         params: { weekOf: thisWeek.weekOf },
       });
       return;
     }
-    if (thisWeek.report && !thisWeek.report.editable) {
-      router.navigate(`/weekly/${thisWeek.report.id}` as never);
-      return;
-    }
-    openReports();
+    router.navigate(`/weekly/${thisWeek.report.id}` as never);
   };
 
   const openNotification = useCallback(
@@ -213,7 +212,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
 
           {data && hat === "territory" ? (
             <>
-              {canSubmit && data.branch ? (
+              {canSubmit ? (
                 <FieldActionCard
                   badge={
                     branchSubmitted

@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/theme/theme-context";
@@ -29,7 +30,7 @@ export function FieldTopBar({
   rightBadge?: { label: string; tone?: "ok" | "warn" | "gold" };
 }) {
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+  const { palette, isDark } = useTheme();
   const isSurface = tone === "surface";
 
   return (
@@ -44,6 +45,7 @@ export function FieldTopBar({
         },
       ]}
     >
+      <StatusBar style={isDark || !isSurface ? "light" : "dark"} />
       <View style={styles.topBarLeft}>
         {onBack ? (
           <Pressable

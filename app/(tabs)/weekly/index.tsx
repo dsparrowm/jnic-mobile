@@ -48,16 +48,19 @@ import { TotalsCard } from "@/src/components/weekly/totals-card";
 import { ReportsHero } from "@/src/components/weekly/reports-hero";
 import { WeekPicker } from "@/src/components/weekly/week-picker";
 import { showAppAlert } from "@/src/components/premium/app-alert";
+import { FieldExtendedFab } from "@/src/components/field-clarity";
 import {
   reportStatusLabel,
   reportStatusTone,
   rollupLabel,
   rollupTone,
 } from "@/src/components/weekly/status";
+import { useTheme } from "@/src/theme/theme-context";
 import { colors, layout, spacing, typography } from "@/src/theme/tokens";
 
 export default function WeeklyIndexScreen() {
   const { user } = useAuth();
+  const { palette } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [weekOf, setWeekOf] = useState(() => computeWeekOf(getTodayInLagos()));
@@ -222,14 +225,14 @@ export default function WeeklyIndexScreen() {
     .join(" · ");
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
       <ReportsHero
         user={user}
         title="Reports"
         subtitle={subtitle}
-        meta={heroMeta || null}
+        meta={user?.branchName ?? null}
         topInset={insets.top}
-        tone="light"
+        tone="navy"
       />
       <ScrollView
         style={styles.flex}
@@ -583,6 +586,22 @@ export default function WeeklyIndexScreen() {
           ) : null}
         </View>
       </ScrollView>
+      {canSubmit ? (
+        <FieldExtendedFab
+          label={branchReport ? "Open My Report" : "Submit Report"}
+          icon={branchReport ? "document-text-outline" : "add"}
+          onPress={() => {
+            if (branchReport) {
+              router.push(`/weekly/${branchReport.id}`);
+              return;
+            }
+            router.push({
+              pathname: "/weekly/submit",
+              params: { weekOf },
+            });
+          }}
+        />
+      ) : null}
     </View>
   );
 }

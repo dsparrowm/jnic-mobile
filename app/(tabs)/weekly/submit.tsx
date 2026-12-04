@@ -25,7 +25,7 @@ import { SurfaceCard } from "@/src/components/premium/screen";
 import { FieldKpiGrid } from "@/src/components/field-clarity";
 import { WeeklyReportFields, type WeeklyFormValues } from "@/src/components/weekly/weekly-form";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { formatCount, formatMoney } from "@/src/lib/format";
+import { formatCount, formatMoney, formatShortWeekLabel } from "@/src/lib/format";
 import { useTheme } from "@/src/theme/theme-context";
 import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
 
@@ -108,8 +108,8 @@ export default function WeeklySubmitScreen() {
         title={receipt ? "Report Receipt" : report ? "Update Weekly Report" : "Submit Weekly Report"}
         subtitle={
           branchName
-            ? `${branchName} · Week ending ${formatWeekEndingLabel(weekOf)}`
-            : formatWeekEndingLabel(weekOf)
+            ? `${branchName} · ${formatShortWeekLabel(weekOf)}`
+            : formatShortWeekLabel(weekOf)
         }
         rightBadge={{
           label: receipt ? "Sent" : "Draft",
