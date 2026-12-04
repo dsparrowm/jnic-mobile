@@ -8,6 +8,7 @@ import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
 import { colors, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 import { submissionLabel, submissionTone } from "./status";
 
 export function CountSummary({ summary }: { summary: ReportCountSummary }) {
@@ -22,10 +23,11 @@ export function CountSummary({ summary }: { summary: ReportCountSummary }) {
 }
 
 function Count({ label, value }: { label: string; value: number }) {
+  const { palette } = useTheme();
   return (
     <View style={styles.count}>
-      <Text style={styles.countValue}>{value}</Text>
-      <Text style={styles.countLabel}>{label}</Text>
+      <Text style={[styles.countValue, { color: palette.textPrimary }]}>{value}</Text>
+      <Text style={[styles.countLabel, { color: palette.textMuted }]}>{label}</Text>
     </View>
   );
 }
@@ -37,8 +39,9 @@ export function BranchRows({
   branches: ZoneReportBranchRow[];
   onOpenReport: (reportId: string) => void;
 }) {
+  const { palette } = useTheme();
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, { backgroundColor: palette.bgSurface }]}>
       {sortBranchesForReview(branches).map((row) => {
         const report = row.report;
         const people = report?.attendance
@@ -61,11 +64,15 @@ export function BranchRows({
             onPress={() => {
               if (report) onOpenReport(report.id);
             }}
-            style={({ pressed }) => [styles.row, pressed && report && styles.pressed]}
+            style={({ pressed }) => [
+              styles.row,
+              { borderBottomColor: palette.borderSubtle },
+              pressed && report && styles.pressed,
+            ]}
           >
             <View style={styles.rowCopy}>
-              <Text style={styles.branch}>{row.branch.name}</Text>
-              <Text style={styles.meta}>
+              <Text style={[styles.branch, { color: palette.textPrimary }]}>{row.branch.name}</Text>
+              <Text style={[styles.meta, { color: palette.textMuted }]}>
                 {report
                   ? `${formatCount(people ?? 0)} people · ${formatMoney(income ?? 0, report.finance?.currency)}`
                   : "No report yet"}

@@ -10,6 +10,7 @@ import type {
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 import { BranchRows } from "./branch-rows";
 import { rollupLabel, rollupTone } from "./status";
 
@@ -27,6 +28,7 @@ export function ZoneCard({
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const { palette } = useTheme();
   const forwarded = "forwarded" in zone ? zone.forwarded : true;
   const name = zone.zone.name;
 
@@ -40,10 +42,10 @@ export function ZoneCard({
       >
         <View style={styles.headCopy}>
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{name}</Text>
+            <Text style={[styles.title, { color: palette.textPrimary }]}>{name}</Text>
             <RollupPill rollup={zone.rollup} />
           </View>
-          <Text style={styles.meta}>
+          <Text style={[styles.meta, { color: palette.textMuted }]}>
             {forwarded
               ? `${zone.summary.submitted} sent · ${zone.summary.pending} waiting · ${zone.summary.missed} late`
               : "Awaiting zone forward"}
@@ -52,14 +54,14 @@ export function ZoneCard({
         <Ionicons
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color={colors.textMuted}
+          color={palette.textMuted}
         />
       </Pressable>
       {open ? (
         forwarded ? (
           <BranchRows branches={zone.branches} onOpenReport={onOpenReport} />
         ) : (
-          <Text style={styles.awaiting}>
+          <Text style={[styles.awaiting, { color: palette.textMuted }]}>
             Branch details appear after the zonal pastor forwards this week.
           </Text>
         )
@@ -76,6 +78,7 @@ export function StateCard({
   onOpenReport: (reportId: string) => void;
 }) {
   const [open, setOpen] = useState(true);
+  const { palette } = useTheme();
   return (
     <View style={styles.stateWrap}>
       <Pressable
@@ -86,10 +89,10 @@ export function StateCard({
       >
         <View style={styles.headCopy}>
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{state.state.name}</Text>
+            <Text style={[styles.title, { color: palette.textPrimary }]}>{state.state.name}</Text>
             <RollupPill rollup={state.rollup} />
           </View>
-          <Text style={styles.meta}>
+          <Text style={[styles.meta, { color: palette.textMuted }]}>
             {state.summary.submitted} sent · {state.summary.pending} waiting ·{" "}
             {state.summary.missed} late
           </Text>
@@ -97,7 +100,7 @@ export function StateCard({
         <Ionicons
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
-          color={colors.textMuted}
+          color={palette.textMuted}
         />
       </Pressable>
       {open

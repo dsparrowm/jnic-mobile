@@ -26,12 +26,14 @@ import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { TotalsCard } from "@/src/components/weekly/totals-card";
 import { reportStatusLabel, reportStatusTone } from "@/src/components/weekly/status";
 import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 export default function WeeklyReportDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const [report, setReport] = useState<WeeklyReportRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export default function WeeklyReportDetailScreen() {
   const showEdit = ownReport && canSubmitWeekly(user) && report?.editable;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
       <WeeklyStackBar
         title="Report"
         subtitle={
@@ -100,8 +102,10 @@ export default function WeeklyReportDetailScreen() {
                 <SurfaceCard style={styles.identity}>
                   <View style={styles.row}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.branch}>{report.branch.name}</Text>
-                      <Text style={styles.meta}>
+                      <Text style={[styles.branch, { color: palette.textPrimary }]}>
+                        {report.branch.name}
+                      </Text>
+                      <Text style={[styles.meta, { color: palette.textMuted }]}>
                         {report.submittedBy.name} · week ending{" "}
                         {formatWeekEndingLabel(report.weekOf)}
                       </Text>
@@ -123,26 +127,26 @@ export default function WeeklyReportDetailScreen() {
 
                 {report.noServiceNote ? (
                   <SurfaceCard style={styles.noteCard}>
-                    <Text style={styles.noteLabel}>No service held</Text>
-                    <Text style={styles.noteBody}>{report.noServiceNote}</Text>
+                    <Text style={[styles.noteLabel, { color: palette.textMuted }]}>No service held</Text>
+                    <Text style={[styles.noteBody, { color: palette.textPrimary }]}>{report.noServiceNote}</Text>
                   </SurfaceCard>
                 ) : null}
                 {report.pastoralIssues ? (
                   <SurfaceCard style={styles.noteCard}>
-                    <Text style={styles.noteLabel}>Pastoral issues</Text>
-                    <Text style={styles.noteBody}>{report.pastoralIssues}</Text>
+                    <Text style={[styles.noteLabel, { color: palette.textMuted }]}>Pastoral issues</Text>
+                    <Text style={[styles.noteBody, { color: palette.textPrimary }]}>{report.pastoralIssues}</Text>
                   </SurfaceCard>
                 ) : null}
                 {report.prayerRequests ? (
                   <SurfaceCard style={styles.noteCard}>
-                    <Text style={styles.noteLabel}>Prayer requests</Text>
-                    <Text style={styles.noteBody}>{report.prayerRequests}</Text>
+                    <Text style={[styles.noteLabel, { color: palette.textMuted }]}>Prayer requests</Text>
+                    <Text style={[styles.noteBody, { color: palette.textPrimary }]}>{report.prayerRequests}</Text>
                   </SurfaceCard>
                 ) : null}
                 {report.nextWeekPlans ? (
                   <SurfaceCard style={styles.noteCard}>
-                    <Text style={styles.noteLabel}>Next week plans</Text>
-                    <Text style={styles.noteBody}>{report.nextWeekPlans}</Text>
+                    <Text style={[styles.noteLabel, { color: palette.textMuted }]}>Next week plans</Text>
+                    <Text style={[styles.noteBody, { color: palette.textPrimary }]}>{report.nextWeekPlans}</Text>
                   </SurfaceCard>
                 ) : null}
 

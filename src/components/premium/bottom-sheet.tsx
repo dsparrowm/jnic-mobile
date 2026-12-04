@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 /**
  * A real bottom sheet on every platform: dimmed backdrop that taps to dismiss,
@@ -29,6 +30,7 @@ export function BottomSheet({
   scrollable?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   return (
     <Modal
       visible={visible}
@@ -42,7 +44,7 @@ export function BottomSheet({
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           onPress={onClose}
-          style={styles.backdrop}
+          style={[styles.backdrop, { backgroundColor: palette.overlay }]}
         />
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -51,6 +53,7 @@ export function BottomSheet({
           <View
             style={[
               styles.sheet,
+              { backgroundColor: palette.bgSurface },
               { paddingBottom: Math.max(insets.bottom, spacing.md) },
             ]}
           >
