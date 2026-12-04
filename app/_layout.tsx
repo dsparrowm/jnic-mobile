@@ -1,7 +1,7 @@
 import { Redirect, Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { ActivityIndicator, Image, Platform, View } from "react-native";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -75,11 +75,28 @@ function AuthGate({ children }: { children: React.ReactNode }) {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: palette.navy,
+          backgroundColor: palette.brandBoot,
         }}
       >
         <StatusBar style="light" />
-        <ActivityIndicator color={palette.gold} size="large" />
+        <Image
+          source={require("../assets/images/splash-icon.png")}
+          accessibilityLabel="Jubilee Nation Leadership and Operations"
+          resizeMode="contain"
+          style={{ width: 250, height: 200 }}
+        />
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            right: 0,
+            bottom: 136,
+            left: 0,
+            alignItems: "center",
+          }}
+        >
+          <ActivityIndicator color={palette.gold} size="small" />
+        </View>
       </View>
     );
   }

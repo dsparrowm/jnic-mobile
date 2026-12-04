@@ -47,6 +47,8 @@ export const lightColors = {
   overlayHeavy: "rgba(9, 22, 51, 0.65)",
   navyGlow: "rgba(14, 33, 72, 0.90)",
   whiteGlow: "rgba(14, 27, 51, 0.04)",
+  /** Fixed boot/splash ground; intentionally constant across light and dark themes. */
+  brandBoot: "#070D1F",
   previewBackdrop: "#0E1320",
   previewBorder: "#1C253B",
 } as const;
@@ -95,6 +97,7 @@ export const darkColors: Record<keyof typeof lightColors, string> = {
   overlayHeavy: "rgba(4, 8, 20, 0.78)",
   navyGlow: "rgba(22, 40, 79, 0.90)",
   whiteGlow: "rgba(238, 242, 250, 0.06)",
+  brandBoot: "#070D1F",
   previewBackdrop: "#070A12",
   previewBorder: "#1C253B",
 };
