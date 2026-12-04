@@ -18,18 +18,22 @@ import {
 import { api, ApiError, type ServiceUnitRecord } from "@/src/lib/api";
 import { canSubmitWeekly } from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { PrimaryButton } from "@/src/components/ui";
 import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SurfaceCard } from "@/src/components/premium/screen";
+import { FieldKpiGrid } from "@/src/components/field-clarity";
 import { WeeklyReportFields, type WeeklyFormValues } from "@/src/components/weekly/weekly-form";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { formatCount, formatMoney } from "@/src/lib/format";
+import { useTheme } from "@/src/theme/theme-context";
 import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
 
 export default function WeeklySubmitScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const params = useLocalSearchParams<{ weekOf?: string }>();
   const weekOf = params.weekOf || computeWeekOf(getTodayInLagos());
   const defaultServiceDate = useMemo(() => weekOf, [weekOf]);
@@ -99,14 +103,18 @@ export default function WeeklySubmitScreen() {
     (finance?.tithe ?? 0) + (finance?.offering ?? 0) + (finance?.other ?? 0);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
       <WeeklyStackBar
-        title={receipt ? "Report sent" : report ? "Update report" : "Submit report"}
+        title={receipt ? "Report Receipt" : report ? "Update Weekly Report" : "Submit Weekly Report"}
         subtitle={
           branchName
-            ? `${branchName} · week ending ${formatWeekEndingLabel(weekOf)}`
+            ? `${branchName} · Week ending ${formatWeekEndingLabel(weekOf)}`
             : formatWeekEndingLabel(weekOf)
         }
+        rightBadge={{
+          label: receipt ? "Sent" : "Draft",
+          tone: receipt ? "ok" : "gold",
+        }}
       />
       <KeyboardAvoidingView
         style={styles.flex}
@@ -127,26 +135,31 @@ export default function WeeklySubmitScreen() {
             {loading ? <ScreenSkeleton /> : null}
             {!loading && allowed && receipt ? (
               <SurfaceCard style={styles.receipt}>
-                <Text style={styles.receiptKicker}>
-                  {receipt.branch.name} · week ending {formatWeekEndingLabel(receipt.weekOf)}
-                </Text>
-                <Text style={styles.receiptTitle}>Report sent for review</Text>
-                <View style={styles.receiptRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.totalsLabel}>Attendance</Text>
-                    <Text style={styles.totalsValue}>{formatCount(people)}</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.totalsLabel}>Income</Text>
-                    <Text style={styles.totalsValue}>{formatMoney(income, finance?.currency)}</Text>
-                  </View>
+                <View style={[styles.receiptIcon, { backgroundColor: palette.successSoft }]}>
+                  <Ionicons name="checkmark" size={26} color={palette.success} />
                 </View>
-                <PrimaryButton
-                  label="Back to Home"
-                  onPress={() => {
-                    router.replace("/");
-                  }}
+                <Text style={[styles.receiptTitle, { color: palette.textPrimary }]}>
+                  Report Sent for Review
+                </Text>
+                <Text style={[styles.receiptKicker, { color: palette.textMuted }]}>
+                  {receipt.branch.name} · Week ending {formatWeekEndingLabel(receipt.weekOf)}
+                </Text>
+                <FieldKpiGrid
+                  style={{ width: "100%" }}
+                  items={[
+                    { value: formatCount(people), label: "Attendance" },
+                    { value: formatMoney(income, finance?.currency), label: "Total Income" },
+                    { value: "Submitted", label: "Status", tone: "up" },
+                  ]}
                 />
+                <View style={{ width: "100%" }}>
+                  <PrimaryButton
+                    label="Back to Home"
+                    onPress={() => {
+                      router.replace("/");
+                    }}
+                  />
+                </View>
               </SurfaceCard>
             ) : null}
             {!loading && allowed && !receipt ? (
@@ -187,16 +200,26 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   receipt: {
-    padding: spacing.md,
+    padding: 20,
     gap: spacing.md,
+    alignItems: "center",
+  },
+  receiptIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
   },
   receiptKicker: {
     ...typography.footnote,
     color: colors.textMuted,
+    textAlign: "center",
   },
   receiptTitle: {
-    ...typography.title3,
+    ...typography.title2,
     color: colors.textPrimary,
+    textAlign: "center",
   },
   receiptRow: {
     flexDirection: "row",

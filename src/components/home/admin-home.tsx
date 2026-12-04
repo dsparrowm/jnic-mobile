@@ -13,11 +13,14 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import type { HqHomeTask } from "@repo/types";
 import { api, type AuthUser } from "@/src/lib/api";
 import { formatCount, plural } from "@/src/lib/format";
-import { HomeHero } from "@/src/components/home/home-hero";
+import {
+  FieldActionCard,
+  FieldTopBar,
+} from "@/src/components/field-clarity";
 import { HomeSkeleton } from "@/src/components/home/home-states";
 import { AttentionList } from "@/src/components/home/attention-list";
-import { NotificationBell } from "@/src/components/notifications/notification-bell";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
+import { useTheme } from "@/src/theme/theme-context";
 import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
 
 type AdminOverview = {
@@ -101,6 +104,7 @@ function ManageRow({
 export function AdminHome({ user }: { user: AuthUser }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -195,19 +199,13 @@ export function AdminHome({ user }: { user: AuthUser }) {
   };
 
   return (
-    <View style={styles.root}>
-      <HomeHero
-        user={user}
-        branchName="Administration"
-        topInset={insets.top}
-        tone="light"
-        trailing={
-          <NotificationBell
-            unreadCount={data?.unread ?? 0}
-            onPress={() => router.push("/notifications" as never)}
-            tone="light"
-          />
-        }
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+      <FieldTopBar
+        title={user.name}
+        subtitle="Administration Directorate (06) · Registry & ICT"
+        crest="AD"
+        unreadCount={data?.unread ?? 0}
+        onNotifications={() => router.push("/notifications" as never)}
       />
       <ScrollView
         style={styles.flex}
@@ -219,12 +217,21 @@ export function AdminHome({ user }: { user: AuthUser }) {
               setRefreshing(true);
               void refresh();
             }}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
+            tintColor={palette.gold}
+            colors={[palette.gold]}
           />
         }
       >
-        <View style={styles.body}>
+        <View style={[styles.body, { paddingBottom: 40 + insets.bottom }]}>
+          {data && data.users.pending > 0 ? (
+            <FieldActionCard
+              badge="Administration (06) · ICT & Registry"
+              title={`${data.users.pending} ${data.users.pending === 1 ? "account" : "accounts"} pending activation`}
+              subtitle="Provision accounts, resend onboarding invites & file letters of assignment."
+              icon="person-add-outline"
+              onPress={() => router.navigate("/pastors" as never)}
+            />
+          ) : null}
           {loading && !data ? <HomeSkeleton /> : null}
           {error && !data ? (
             <SurfaceCard>

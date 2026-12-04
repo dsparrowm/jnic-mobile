@@ -1,13 +1,19 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { NotificationRecord } from "@repo/types";
+import {
+  DualHatSegmented,
+  FieldActionCard,
+  FieldExtendedFab,
+  FieldTopBar,
+  RollupCorridorCard,
+} from "@/src/components/field-clarity";
 import { AttendanceTrend } from "@/src/components/home/attendance-trend";
 import { BranchHomeMetrics } from "@/src/components/home/branch-home-metrics";
 import { BranchMonthSnapshot } from "@/src/components/home/branch-month-snapshot";
 import { DirectorateCard } from "@/src/components/home/directorate-card";
-import { HomeHero } from "@/src/components/home/home-hero";
 import { HrDeskCard } from "@/src/components/home/hr-desk";
 import {
   HomeErrorState,
@@ -17,7 +23,6 @@ import {
 import { RecentActivity } from "@/src/components/home/recent-activity";
 import { RegionActionNudge } from "@/src/components/home/region-action-nudge";
 import { RegionStateAttention } from "@/src/components/home/region-state-attention";
-import { ReportNudgeBanner } from "@/src/components/home/report-nudge-banner";
 import { StateActionNudge } from "@/src/components/home/state-action-nudge";
 import { StateZoneAttention } from "@/src/components/home/state-zone-attention";
 import { ZoneActionNudge } from "@/src/components/home/zone-action-nudge";
@@ -25,7 +30,6 @@ import {
   ScopeHomeMetrics,
   ZoneHomeMetrics,
 } from "@/src/components/home/zone-home-metrics";
-import { NotificationBell } from "@/src/components/notifications/notification-bell";
 import { ExceptionCard } from "@/src/components/weekly/exceptions";
 import { usePastorHome } from "@/src/hooks/use-pastor-home";
 import { api, type AuthUser } from "@/src/lib/api";
@@ -37,12 +41,15 @@ import {
 } from "@/src/lib/auth";
 import { openNotificationTarget } from "@/src/lib/notifications";
 import { useAuth } from "@/src/lib/session";
-import { colors, layout, spacing } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
+import { layout, spacing } from "@/src/theme/tokens";
 
 export function PastorHome({ user }: { user: AuthUser }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const { refreshUser } = useAuth();
+  const [hat, setHat] = useState<"territory" | "directorate">("territory");
   const { data, loading, refreshing, error, refreshError, refresh, retry } =
     usePastorHome(user);
   const firstFocus = useRef(true);
@@ -55,6 +62,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
       void refresh();
     }, [refresh]),
   );
+
   const canSubmit = canSubmitWeekly(user);
   const zonal = isZonalPastor(user);
   const statePastor = isStatePastor(user);
@@ -63,6 +71,17 @@ export function PastorHome({ user }: { user: AuthUser }) {
   const branchLocation = [data?.branch?.zoneName, data?.branch?.stateName]
     .filter(Boolean)
     .join(" · ");
+
+  const hasDirectorateSeat = Boolean(
+    user.directorate?.directorateId ||
+      user.directorate?.directorateName ||
+      user.hrPersonnel,
+  );
+  const directorateLabel = user.directorate?.directorateName
+    ? user.directorate.directorateName.replace(/\s+Directorate$/i, "")
+    : user.hrPersonnel
+      ? "HR Desk"
+      : "Directorate";
 
   useEffect(() => {
     if (user.branchId && !user.branchName) {
@@ -76,7 +95,6 @@ export function PastorHome({ user }: { user: AuthUser }) {
   const openReportNudge = () => {
     if (!data) return;
     const { thisWeek } = data;
-
     if (!thisWeek.report && thisWeek.submissionState === "PENDING") {
       router.push({
         pathname: "/weekly/submit",
@@ -84,12 +102,10 @@ export function PastorHome({ user }: { user: AuthUser }) {
       });
       return;
     }
-
     if (thisWeek.report && !thisWeek.report.editable) {
       router.navigate(`/weekly/${thisWeek.report.id}` as never);
       return;
     }
-
     openReports();
   };
 
@@ -100,7 +116,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
           await api.markNotificationRead(item.id);
           void refresh();
         } catch {
-          // Non-blocking — still open the linked screen.
+          // Non-blocking
         }
       }
       openNotificationTarget(item, (href) => router.navigate(href as never));
@@ -108,70 +124,145 @@ export function PastorHome({ user }: { user: AuthUser }) {
     [refresh, router],
   );
 
-  // Hero names the widest seat held.
   const heroSubtitle = regional
-    ? (data?.region?.region.name ?? user.regionName ?? null)
+    ? (data?.region?.region.name ?? user.regionName ?? "Regional Office")
     : statePastor
-      ? (data?.state?.state.name ?? user.stateName ?? null)
+      ? (data?.state?.state.name ?? user.stateName ?? "State Office")
       : zonal
-        ? (data?.zone?.zone.name ?? user.zoneName ?? branchName)
-        : branchName;
+        ? (data?.zone?.zone.name ?? user.zoneName ?? branchName ?? "Zonal Office")
+        : (branchName ?? branchLocation ?? "Branch Office");
 
-  const heroLocation = regional
-    ? (user.stateName ?? branchName)
+  const crest = regional
+    ? "RP"
     : statePastor
-      ? branchName
+      ? "SP"
       : zonal
-        ? (user.stateName ?? branchLocation) || null
-        : branchLocation || null;
+        ? "ZP"
+        : "BP";
 
   const branchTrendSubtitle = branchName
     ? `Last six weeks · ${branchName}`
     : "Last six weeks";
 
+  const branchSubmitted = Boolean(data?.thisWeek?.report);
+  const zoneIn = data?.zone
+    ? `${data.zone.branches.filter((b) => b.report).length}/${data.zone.branches.length}`
+    : "Zone";
+
+  const corridorFill = regional
+    ? 82
+    : statePastor
+      ? 68
+      : zonal
+        ? 48
+        : branchSubmitted
+          ? 36
+          : 16;
+
   return (
-    <View style={styles.root}>
-      <HomeHero
-        user={user}
-        branchName={heroSubtitle}
-        location={heroLocation}
-        topInset={insets.top}
-        tone="light"
-        trailing={
-          <NotificationBell
-            unreadCount={data?.recentActivity.unreadCount ?? 0}
-            onPress={openNotifications}
-            tone="light"
-          />
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+      <FieldTopBar
+        title={user.name}
+        subtitle={
+          hasDirectorateSeat
+            ? `${heroSubtitle} · ${directorateLabel}`
+            : heroSubtitle
         }
+        crest={crest}
+        unreadCount={data?.recentActivity.unreadCount ?? 0}
+        onNotifications={openNotifications}
+        synced={!refreshError}
       />
+
       <ScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: spacing.xxl + insets.bottom },
+          { paddingBottom: 92 + insets.bottom },
         ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
+            tintColor={palette.gold}
+            colors={[palette.gold]}
           />
         }
       >
         <View style={styles.body}>
+          {hasDirectorateSeat ? (
+            <DualHatSegmented
+              options={[
+                { id: "territory", label: "Territory" },
+                { id: "directorate", label: directorateLabel },
+              ]}
+              value={hat}
+              onChange={setHat}
+            />
+          ) : null}
+
           {loading && !data ? <HomeSkeleton /> : null}
           {error && !data ? (
             <HomeErrorState message={error} onRetry={() => void retry()} />
           ) : null}
 
-          {data ? (
+          {data && refreshError ? (
+            <RefreshErrorBanner message={refreshError} />
+          ) : null}
+
+          {data && hat === "territory" ? (
             <>
-              {refreshError ? (
-                <RefreshErrorBanner message={refreshError} />
+              {canSubmit && data.branch ? (
+                <FieldActionCard
+                  badge={
+                    branchSubmitted
+                      ? "Submitted · Editable"
+                      : "Action Due Tonight · 10 PM"
+                  }
+                  title={
+                    branchSubmitted
+                      ? `Week report received (${data.thisWeek.weekLabel})`
+                      : "Submit Sunday weekly report"
+                  }
+                  subtitle={
+                    branchSubmitted
+                      ? "Tap to view or update your submitted figures."
+                      : "Log attendance, service units & finance in under 60 seconds."
+                  }
+                  done={branchSubmitted}
+                  onPress={openReportNudge}
+                />
               ) : null}
+
+              <RollupCorridorCard
+                title="Live Rollup Corridor"
+                pillLabel={data.thisWeek.weekLabel}
+                fillPercent={corridorFill}
+                onPressStop={openReports}
+                stops={[
+                  {
+                    label: "Branch",
+                    stat: branchSubmitted ? "Sent" : "Pending",
+                    state: branchSubmitted ? "done" : "active",
+                  },
+                  {
+                    label: "Zone",
+                    stat: zoneIn,
+                    state: zonal ? "active" : branchSubmitted ? "done" : "idle",
+                  },
+                  {
+                    label: "State",
+                    stat: statePastor ? "Active" : "Rollup",
+                    state: statePastor ? "active" : regional ? "done" : "idle",
+                  },
+                  {
+                    label: "HQ",
+                    stat: "Sun 10 PM",
+                    state: "idle",
+                  },
+                ]}
+              />
 
               {data.zone ? (
                 <>
@@ -256,16 +347,11 @@ export function PastorHome({ user }: { user: AuthUser }) {
                 </>
               ) : null}
 
-              {canSubmit && data.branch ? (
-                <ReportNudgeBanner
-                  report={data.thisWeek.report}
-                  submissionState={data.thisWeek.submissionState}
-                  weekLabel={data.thisWeek.weekLabel}
-                  onPress={openReportNudge}
-                />
-              ) : null}
-
-              {data.branch && canSubmit && !data.zone && !data.state && !data.region ? (
+              {data.branch &&
+              canSubmit &&
+              !data.zone &&
+              !data.state &&
+              !data.region ? (
                 <>
                   <BranchHomeMetrics report={data.thisWeek.report} />
                   <AttendanceTrend
@@ -278,10 +364,6 @@ export function PastorHome({ user }: { user: AuthUser }) {
                 </>
               ) : null}
 
-              <DirectorateCard user={user} />
-
-              <HrDeskCard user={user} />
-
               <RecentActivity
                 items={data.recentActivity.items}
                 unreadCount={data.recentActivity.unreadCount}
@@ -290,8 +372,34 @@ export function PastorHome({ user }: { user: AuthUser }) {
               />
             </>
           ) : null}
+
+          {hat === "directorate" ? (
+            <>
+              <RollupCorridorCard
+                title={`Directorate Ladder · ${directorateLabel}`}
+                pillLabel="D1 → D4 Cycle"
+                fillPercent={62}
+                stops={[
+                  { label: "D1 Unit", stat: "Mon 12:00", state: "done", code: "D1" },
+                  { label: "D2 Mo.", stat: "3rd", state: "done", code: "D2" },
+                  { label: "D3 Desk", stat: "5th", state: "done", code: "D3" },
+                  { label: "D4 Dir.", stat: "7th", state: "active", code: "D4" },
+                ]}
+              />
+              <DirectorateCard user={user} />
+              <HrDeskCard user={user} />
+            </>
+          ) : null}
         </View>
       </ScrollView>
+
+      {hat === "territory" && canSubmit && data?.thisWeek ? (
+        <FieldExtendedFab
+          label={branchSubmitted ? "Edit Report" : "Submit Report"}
+          icon={branchSubmitted ? "create-outline" : "add"}
+          onPress={openReportNudge}
+        />
+      ) : null}
     </View>
   );
 }
@@ -299,7 +407,6 @@ export function PastorHome({ user }: { user: AuthUser }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
   },
   flex: {
     flex: 1,
@@ -309,7 +416,7 @@ const styles = StyleSheet.create({
   },
   body: {
     paddingHorizontal: layout.screenPad,
-    gap: spacing.md,
-    paddingTop: spacing.sm,
+    gap: 14,
+    paddingTop: 14,
   },
 });

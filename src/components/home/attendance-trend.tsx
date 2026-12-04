@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
+import { fonts, radius, shadow, spacing, typography } from "@/src/theme/tokens";
 
 type TrendPoint = {
   weekOf: string;
@@ -14,10 +15,12 @@ export function AttendanceTrend({
   points: TrendPoint[];
   subtitle?: string;
 }) {
+  const { palette } = useTheme();
   const max = Math.max(...points.map((point) => point.total), 0);
   const latest = points.at(-1)?.total ?? 0;
   const previous = points.at(-2)?.total ?? 0;
-  const change = previous > 0 ? Math.round(((latest - previous) / previous) * 100) : 0;
+  const change =
+    previous > 0 ? Math.round(((latest - previous) / previous) * 100) : 0;
   const summary =
     points.length === 0
       ? "No attendance trend data"
@@ -28,92 +31,138 @@ export function AttendanceTrend({
         }`;
 
   return (
-    <View>
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={summary}
+      style={[
+        styles.card,
+        {
+          backgroundColor: palette.bgSurface,
+          borderColor: palette.border,
+        },
+      ]}
+    >
       <View style={styles.header}>
-        <View>
-          <Text style={styles.section}>Attendance trend</Text>
-          <Text style={styles.subtitle}>{subtitle}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            style={[styles.title, { color: palette.textPrimary }]}
+            numberOfLines={1}
+          >
+            {subtitle}
+          </Text>
         </View>
         {points.length > 1 ? (
-          <Text style={[styles.change, change < 0 && styles.changeDown]}>
-            {change > 0 ? "+" : ""}
-            {change}%
-          </Text>
+          <View
+            style={[
+              styles.pill,
+              {
+                backgroundColor:
+                  change < 0 ? palette.warningSoft : palette.successSoft,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.pillText,
+                { color: change < 0 ? palette.warning : palette.success },
+              ]}
+            >
+              {change > 0 ? "+" : ""}
+              {change}% vs prev
+            </Text>
+          </View>
         ) : null}
       </View>
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={summary}
-        style={styles.card}
-      >
-        {points.length === 0 ? (
-          <Text style={styles.empty}>Trend data will appear after reports arrive.</Text>
-        ) : (
-          <View style={styles.chart}>
-            {points.map((point, index) => {
-              const height = max > 0 ? Math.max(6, (point.total / max) * 72) : 6;
-              const latestPoint = index === points.length - 1;
-              return (
-                <View key={point.weekOf} style={styles.column}>
-                  <Text style={styles.total}>{point.total.toLocaleString()}</Text>
+
+      {points.length === 0 ? (
+        <Text style={[styles.empty, { color: palette.textMuted }]}>
+          Trend data will appear after reports arrive.
+        </Text>
+      ) : (
+        <View style={styles.chart}>
+          {points.map((point, index) => {
+            const height =
+              max > 0 ? Math.max(10, Math.round((point.total / max) * 76)) : 10;
+            const latestPoint = index === points.length - 1;
+            return (
+              <View key={point.weekOf} style={styles.column}>
+                <Text style={[styles.total, { color: palette.textMuted }]}>
+                  {point.total.toLocaleString()}
+                </Text>
+                <View
+                  style={[
+                    styles.barTrack,
+                    { backgroundColor: palette.barTrack },
+                  ]}
+                >
                   <View
                     style={[
                       styles.bar,
                       {
                         height,
-                        backgroundColor: latestPoint ? colors.gold : colors.navyMuted,
+                        backgroundColor: latestPoint
+                          ? palette.barLatest
+                          : palette.barFill,
                       },
                     ]}
                   />
-                  <Text style={styles.label}>{point.weekLabel}</Text>
                 </View>
-              );
-            })}
-          </View>
-        )}
-      </View>
+                <Text
+                  style={[
+                    styles.label,
+                    {
+                      color: latestPoint
+                        ? palette.textPrimary
+                        : palette.textMuted,
+                      fontFamily: latestPoint ? fonts.bold : fonts.medium,
+                    },
+                  ]}
+                >
+                  {point.weekLabel}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: 14,
+    ...shadow.soft,
+  },
   header: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.sm,
+    gap: 8,
+    marginBottom: 12,
   },
-  section: {
-    ...typography.overline,
-    color: colors.textMuted,
+  title: {
+    fontFamily: fonts.bold,
+    fontSize: 13.5,
   },
-  subtitle: {
-    ...typography.caption,
-    color: colors.textMuted,
-    marginTop: 2,
+  pill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: radius.full,
   },
-  change: {
-    ...typography.caption,
-    fontWeight: "700",
-    color: colors.success,
-  },
-  changeDown: {
-    color: colors.warning,
-  },
-  card: {
-    minHeight: 124,
-    backgroundColor: colors.bgSurface,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+  pillText: {
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    fontVariant: ["tabular-nums"],
   },
   chart: {
-    height: 100,
+    height: 112,
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: spacing.xs,
+    gap: 8,
   },
   column: {
     flex: 1,
@@ -121,27 +170,30 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   total: {
-    fontSize: 9,
-    lineHeight: 12,
-    color: colors.textMuted,
-    marginBottom: 3,
+    fontFamily: fonts.semibold,
+    fontSize: 9.5,
+    fontVariant: ["tabular-nums"],
+    marginBottom: 4,
+  },
+  barTrack: {
+    width: "76%",
+    height: 76,
+    borderRadius: 6,
+    justifyContent: "flex-end",
+    overflow: "hidden",
   },
   bar: {
-    width: "68%",
-    minWidth: 12,
-    borderTopLeftRadius: radius.sm,
-    borderTopRightRadius: radius.sm,
+    width: "100%",
+    borderRadius: 6,
   },
   label: {
-    fontSize: 9,
-    lineHeight: 12,
-    color: colors.textMuted,
-    marginTop: 4,
+    fontSize: 10,
+    marginTop: 5,
+    fontVariant: ["tabular-nums"],
   },
   empty: {
     ...typography.footnote,
-    color: colors.textMuted,
     textAlign: "center",
-    marginTop: spacing.lg,
+    paddingVertical: spacing.lg,
   },
 });

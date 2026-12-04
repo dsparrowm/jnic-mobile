@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/src/theme/theme-context";
 import { colors, layout, radius, shadow, spacing, typography } from "@/src/theme/tokens";
 
 export function PremiumHeader({
@@ -8,7 +9,7 @@ export function PremiumHeader({
   subtitle,
   icon,
   right,
-  tone = "light",
+  tone = "navy",
 }: {
   title: string;
   subtitle?: string;
@@ -17,29 +18,55 @@ export function PremiumHeader({
   tone?: "navy" | "light";
 }) {
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const light = tone === "light";
   return (
     <View
       style={[
         styles.header,
+        {
+          backgroundColor: light ? palette.bgSurface : palette.navy,
+          borderBottomColor: palette.borderSubtle,
+          paddingTop: insets.top + spacing.sm,
+        },
         light && styles.headerLight,
-        { paddingTop: insets.top + spacing.md },
       ]}
     >
       <View style={styles.headerRow}>
         {icon ? (
-          <View style={[styles.iconWell, light && styles.iconWellLight]}>
+          <View
+            style={[
+              styles.iconWell,
+              {
+                backgroundColor: light
+                  ? palette.bgSubtle
+                  : "rgba(212, 168, 79, 0.16)",
+              },
+            ]}
+          >
             <Ionicons
               name={icon}
-              size={19}
-              color={colors.gold}
+              size={18}
+              color={light ? palette.goldText : "#E5C172"}
             />
           </View>
         ) : null}
         <View style={styles.headerCopy}>
-          <Text style={[styles.title, light && styles.titleLight]}>{title}</Text>
+          <Text
+            style={[
+              styles.title,
+              { color: light ? palette.textPrimary : palette.textOnNavy },
+            ]}
+          >
+            {title}
+          </Text>
           {subtitle ? (
-            <Text style={[styles.subtitle, light && styles.subtitleLight]}>
+            <Text
+              style={[
+                styles.subtitle,
+                { color: light ? palette.textMuted : palette.textOnNavyMuted },
+              ]}
+            >
               {subtitle}
             </Text>
           ) : null}
@@ -59,8 +86,19 @@ export function SurfaceCard({
   style?: ViewStyle;
   elevated?: boolean;
 }) {
+  const { palette } = useTheme();
   return (
-    <View style={[styles.surface, elevated && shadow.soft, style]}>
+    <View
+      style={[
+        styles.surface,
+        {
+          backgroundColor: palette.bgSurface,
+          borderColor: palette.border,
+        },
+        elevated && shadow.soft,
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -73,10 +111,15 @@ export function SectionHeader({
   title: string;
   meta?: string;
 }) {
+  const { palette } = useTheme();
   return (
     <View style={styles.sectionRow}>
-      <Text style={styles.section}>{title}</Text>
-      {meta ? <Text style={styles.sectionMeta}>{meta}</Text> : null}
+      <Text style={[styles.section, { color: palette.textMuted }]}>{title}</Text>
+      {meta ? (
+        <Text style={[styles.sectionMeta, { color: palette.textMuted }]}>
+          {meta}
+        </Text>
+      ) : null}
     </View>
   );
 }
