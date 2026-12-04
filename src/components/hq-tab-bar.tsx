@@ -3,7 +3,8 @@ import { usePathname } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
+import { fonts } from "@/src/theme/tokens";
 
 type IonName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -37,6 +38,7 @@ export function HqTabBar({
 }: BottomTabBarProps & { allowed: string[] }) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { palette } = useTheme();
   const visible = state.routes.filter((route) => allowed.includes(route.name));
   const hideDock = pathname.startsWith("/weekly/");
   if (hideDock) {
@@ -44,96 +46,107 @@ export function HqTabBar({
   }
 
   return (
-    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      <View style={styles.dock}>
-        {visible.map((route) => {
-          const focused = state.routes[state.index]?.key === route.key;
-          const label = descriptors[route.key].options.title ?? route.name;
-          const icons = ICONS[route.name] ?? ICONS.index;
+    <View
+      style={[
+        styles.bar,
+        {
+          backgroundColor: palette.navBg,
+          borderTopColor: palette.border,
+          paddingBottom: Math.max(insets.bottom, 10),
+        },
+      ]}
+    >
+      {visible.map((route) => {
+        const focused = state.routes[state.index]?.key === route.key;
+        const label = descriptors[route.key].options.title ?? route.name;
+        const icons = ICONS[route.name] ?? ICONS.index;
 
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="button"
-              accessibilityLabel={String(label)}
-              accessibilityState={focused ? { selected: true } : {}}
-              hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-              onPress={() => {
-                const event = navigation.emit({
-                  type: "tabPress",
-                  target: route.key,
-                  canPreventDefault: true,
-                });
-                if (event.defaultPrevented) return;
-                if (
-                  route.name === "weekly" ||
-                  focused ||
-                  nestedIndex(route) > 0
-                ) {
-                  navigation.navigate(route.name, { screen: "index" });
-                  return;
-                }
-                navigation.navigate(route.name, route.params);
-              }}
-              style={({ pressed }) => [
-                styles.item,
-                focused && styles.itemActive,
-                pressed && { opacity: 0.7 },
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="button"
+            accessibilityLabel={String(label)}
+            accessibilityState={focused ? { selected: true } : {}}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            onPress={() => {
+              const event = navigation.emit({
+                type: "tabPress",
+                target: route.key,
+                canPreventDefault: true,
+              });
+              if (event.defaultPrevented) return;
+              if (
+                route.name === "weekly" ||
+                focused ||
+                nestedIndex(route) > 0
+              ) {
+                navigation.navigate(route.name, { screen: "index" });
+                return;
+              }
+              navigation.navigate(route.name, route.params);
+            }}
+            style={({ pressed }) => [
+              styles.item,
+              pressed && { opacity: 0.75 },
+            ]}
+          >
+            <View
+              style={[
+                styles.pill,
+                focused && { backgroundColor: palette.navPill },
               ]}
             >
               <Ionicons
                 name={focused ? icons.active : icons.inactive}
                 size={20}
-                color={focused ? colors.gold : colors.textMuted}
+                color={focused ? palette.navActive : palette.navInactive}
               />
-              <Text
-                style={[styles.label, focused && styles.labelActive]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+            </View>
+            <Text
+              style={[
+                styles.label,
+                {
+                  color: focused ? palette.navActive : palette.navInactive,
+                  fontFamily: focused ? fonts.bold : fonts.medium,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-  },
-  dock: {
+  bar: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 56,
-    padding: 6,
-    backgroundColor: colors.bgSurface,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    justifyContent: "space-around",
+    paddingTop: 8,
+    paddingHorizontal: 6,
+    borderTopWidth: 1,
+    minHeight: 68,
   },
   item: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: 3,
-    paddingVertical: 7,
-    borderRadius: 15,
+    minHeight: 48,
   },
-  itemActive: {
-    backgroundColor: colors.goldSoft,
+  pill: {
+    width: 56,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
   },
   label: {
-    fontSize: 10,
-    fontWeight: "500",
+    fontSize: 11,
     letterSpacing: 0.1,
-    color: colors.textMuted,
-  },
-  labelActive: {
-    color: colors.goldText,
-    fontWeight: "600",
   },
 });

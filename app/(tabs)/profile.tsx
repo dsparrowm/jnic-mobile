@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
+import { FieldTopBar } from "@/src/components/field-clarity";
 import { ProfileHero } from "@/src/components/profile/profile-hero";
 import {
   ProfileInfoRow,
@@ -17,10 +18,12 @@ import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
 import { formatMemberSince, formatRole } from "@/src/lib/format";
 import { useProfilePicture } from "@/src/hooks/use-profile-picture";
 import { useAuth } from "@/src/lib/session";
-import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
+import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
 
 export default function ProfileScreen() {
   const { user, signOut, refreshUser } = useAuth();
+  const { isDark, toggleMode, palette } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<UserRecord | null>(null);
@@ -104,15 +107,12 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <View style={styles.root}>
-      <ProfileHero
-        user={user}
-        title={assignment.title}
-        meta={assignment.meta}
-        topInset={insets.top}
-        imageUri={previewUri ?? profile?.profilePicUrl ?? user?.profilePicUrl}
-        uploading={uploading}
-        onPhotoPress={() => void pickAndUpload()}
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+      <FieldTopBar
+        title="Profile"
+        subtitle={`${formatRole(profile?.role ?? user?.role ?? "BRANCH_PASTOR")} · JNLOP v${appVersion}`}
+        crest={(user?.name ?? "JN").slice(0, 2).toUpperCase()}
+        onNotifications={() => router.push("/notifications" as never)}
       />
       <ScrollView
         style={styles.flex}
@@ -122,6 +122,15 @@ export default function ProfileScreen() {
           { paddingBottom: spacing.xxl + insets.bottom },
         ]}
       >
+        <ProfileHero
+          user={user}
+          title={assignment.title}
+          meta={assignment.meta}
+          topInset={0}
+          imageUri={previewUri ?? profile?.profilePicUrl ?? user?.profilePicUrl}
+          uploading={uploading}
+          onPhotoPress={() => void pickAndUpload()}
+        />
         {loading && !profile ? <ScreenSkeleton /> : null}
         {error && !profile ? (
           <ScreenErrorState message={error} onRetry={() => void loadProfile()} />
@@ -129,6 +138,63 @@ export default function ProfileScreen() {
 
         {profile ? (
           <View style={styles.body}>
+            <ProfileSection title="Appearance & Field Sync">
+              <View style={styles.switchRow}>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.switchTitle,
+                      { color: palette.textPrimary },
+                    ]}
+                  >
+                    Dark Theme
+                  </Text>
+                  <Text
+                    style={[styles.switchSub, { color: palette.textMuted }]}
+                  >
+                    {isDark ? "Native Dark" : "Daylight Field (Light)"}
+                  </Text>
+                </View>
+                <Switch
+                  value={isDark}
+                  onValueChange={toggleMode}
+                  trackColor={{
+                    false: palette.bgSubtleStrong,
+                    true: palette.navy,
+                  }}
+                  thumbColor={isDark ? palette.gold : "#FFFFFF"}
+                />
+              </View>
+            </ProfileSection>
+
+            <ProfileSection title="Official Seats Assigned">
+              <View style={styles.assignmentBody}>
+                <ProfileInfoRow
+                  label="Territorial Office"
+                  value={formatRole(profile.role)}
+                />
+                <ProfileInfoRow
+                  label="Territory Scope"
+                  value={[assignment.title, assignment.meta]
+                    .filter(Boolean)
+                    .join(" — ") || "Directorate-only account"}
+                  last={!user?.directorate?.directorateName && !assignment.footnote}
+                />
+                {user?.directorate?.directorateName ? (
+                  <ProfileInfoRow
+                    label="Directorate Seat"
+                    value={user.directorate.directorateName}
+                    last={!assignment.footnote}
+                  />
+                ) : null}
+                {assignment.footnote ? (
+                  <Text style={styles.assignmentFootnote}>
+                    {assignment.footnote}
+                  </Text>
+                ) : null}
+              </View>
+            </ProfileSection>
+
             <ProfileSection title="Account">
               <ProfileInfoRow label="Email" value={profile.email} />
               {profile.phone ? (
@@ -139,27 +205,6 @@ export default function ProfileScreen() {
                 value={formatMemberSince(profile.createdAt)}
                 last
               />
-            </ProfileSection>
-
-            <ProfileSection title="Assignment">
-              <View style={styles.assignmentBody}>
-                <ProfileInfoRow
-                  label="Role"
-                  value={formatRole(profile.role)}
-                />
-                <ProfileInfoRow
-                  label="Scope"
-                  value={[assignment.title, assignment.meta]
-                    .filter(Boolean)
-                    .join(" — ")}
-                  last={!assignment.footnote}
-                />
-                {assignment.footnote ? (
-                  <Text style={styles.assignmentFootnote}>
-                    {assignment.footnote}
-                  </Text>
-                ) : null}
-              </View>
             </ProfileSection>
 
             <ProfileSection title="App">
@@ -208,6 +253,23 @@ const styles = StyleSheet.create({
   assignmentBody: {
     padding: spacing.md,
     gap: spacing.xs,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    gap: spacing.sm,
+  },
+  switchTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+  },
+  switchSub: {
+    fontFamily: fonts.regular,
+    fontSize: 12.5,
+    marginTop: 2,
   },
   assignmentFootnote: {
     ...typography.caption,

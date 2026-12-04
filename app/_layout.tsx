@@ -16,17 +16,19 @@ import {
 } from "@expo-google-fonts/fraunces";
 import { AuthProvider, useAuth } from "@/src/lib/session";
 import { AppAlertHost } from "@/src/components/premium/app-alert";
+import { ThemeProvider, useTheme } from "@/src/theme/theme-context";
 import { colors } from "@/src/theme/tokens";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function PhonePreview({ children }: { children: React.ReactNode }) {
+  const { palette } = useTheme();
   if (Platform.OS !== "web") return <>{children}</>;
   return (
     <View
       style={{
         flex: 1,
-        backgroundColor: colors.previewBackdrop,
+        backgroundColor: palette.previewBackdrop,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -38,9 +40,9 @@ function PhonePreview({ children }: { children: React.ReactNode }) {
           maxHeight: "100%",
           overflow: "hidden",
           borderRadius: 32,
-          backgroundColor: colors.bgBase,
+          backgroundColor: palette.bgBase,
           borderWidth: 8,
-          borderColor: colors.previewBorder,
+          borderColor: palette.previewBorder,
         }}
       >
         {children}
@@ -83,6 +85,42 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RootStack() {
+  const { palette } = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: palette.bgBase },
+        animation: "fade",
+      }}
+    >
+      <Stack.Screen name="login" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen
+        name="notifications"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
+        name="directorates/[id]"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
+        name="moves"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
+        name="cases"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
+        name="appraisals"
+        options={{ animation: "slide_from_right" }}
+      />
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     PlusJakartaSans_400Regular,
@@ -103,43 +141,16 @@ export default function RootLayout() {
   if (!fontsReady) return null;
 
   return (
-    <AuthProvider>
-      <StatusBar style="light" />
-      <PhonePreview>
-        <AuthGate>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bgBase },
-              animation: "fade",
-            }}
-          >
-            <Stack.Screen name="login" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="notifications"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="directorates/[id]"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="moves"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="cases"
-              options={{ animation: "slide_from_right" }}
-            />
-            <Stack.Screen
-              name="appraisals"
-              options={{ animation: "slide_from_right" }}
-            />
-          </Stack>
-          <AppAlertHost />
-        </AuthGate>
-      </PhonePreview>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <PhonePreview>
+          <AuthGate>
+            <RootStack />
+            <AppAlertHost />
+          </AuthGate>
+        </PhonePreview>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

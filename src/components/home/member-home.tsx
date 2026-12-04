@@ -18,14 +18,17 @@ import {
 } from "@/src/lib/api";
 import type { NotificationRecord } from "@repo/types";
 import { openNotificationTarget } from "@/src/lib/notifications";
-import { HomeHero } from "@/src/components/home/home-hero";
+import {
+  FieldTopBar,
+  RollupCorridorCard,
+} from "@/src/components/field-clarity";
 import { HrDeskCard } from "@/src/components/home/hr-desk";
 import { HomeSkeleton } from "@/src/components/home/home-states";
 import { RecentActivity } from "@/src/components/home/recent-activity";
-import { NotificationBell } from "@/src/components/notifications/notification-bell";
 import { EmptyPanel } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { StatusPill } from "@/src/components/premium/controls";
+import { useTheme } from "@/src/theme/theme-context";
 import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
 
 const OFFICE_LABELS: Record<string, string> = {
@@ -101,6 +104,7 @@ type MemberData = {
 export function MemberHome({ user }: { user: AuthUser }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { palette } = useTheme();
   const [data, setData] = useState<MemberData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -159,20 +163,13 @@ export function MemberHome({ user }: { user: AuthUser }) {
   );
 
   return (
-    <View style={styles.root}>
-      <HomeHero
-        user={user}
-        branchName={directorate?.directorateName ?? "Directorate member"}
-        location={user.branchName ?? null}
-        topInset={insets.top}
-        tone="light"
-        trailing={
-          <NotificationBell
-            unreadCount={data?.unread ?? 0}
-            onPress={openNotifications}
-            tone="light"
-          />
-        }
+    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+      <FieldTopBar
+        title={user.name}
+        subtitle={directorate?.directorateName ?? "Directorate Workspace"}
+        crest="DR"
+        unreadCount={data?.unread ?? 0}
+        onNotifications={openNotifications}
       />
       <ScrollView
         style={styles.flex}
@@ -184,12 +181,24 @@ export function MemberHome({ user }: { user: AuthUser }) {
               setRefreshing(true);
               void refresh();
             }}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
+            tintColor={palette.gold}
+            colors={[palette.gold]}
           />
         }
       >
-        <View style={styles.body}>
+        <View style={[styles.body, { paddingBottom: 40 + insets.bottom }]}>
+          <RollupCorridorCard
+            title="Directorate Reporting Ladder"
+            pillLabel="D1 → D4 Cycle"
+            fillPercent={62}
+            onPressStop={openDuties}
+            stops={[
+              { label: "D1 Unit", stat: "Mon 12:00", state: "done", code: "D1" },
+              { label: "D2 Mo.", stat: "3rd", state: "done", code: "D2" },
+              { label: "D3 Desk", stat: "5th", state: "done", code: "D3" },
+              { label: "D4 Dir.", stat: "7th", state: "active", code: "D4" },
+            ]}
+          />
           {loading && !data ? <HomeSkeleton /> : null}
           {error && !data ? (
             <SurfaceCard>
