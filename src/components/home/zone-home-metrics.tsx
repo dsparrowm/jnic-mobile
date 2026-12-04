@@ -6,7 +6,8 @@ import type {
 } from "@repo/types";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
-import { colors, radius, spacing, typography } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
+import { radius, spacing, typography } from "@/src/theme/tokens";
 
 function MetricCell({
   label,
@@ -19,6 +20,7 @@ function MetricCell({
   money?: boolean;
   currency?: string;
 }) {
+  const { palette } = useTheme();
   const display =
     value == null
       ? "—"
@@ -27,9 +29,13 @@ function MetricCell({
         : formatCount(value);
 
   return (
-    <View style={styles.cell}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.cell, { backgroundColor: palette.bgSubtle }]}>
+      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
+      <Text
+        style={[styles.value, { color: palette.textPrimary }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {display}
       </Text>
     </View>
@@ -45,11 +51,14 @@ export function ScopeHomeMetrics({
   attendance: WeeklyReportAttendance;
   finance: WeeklyReportFinance;
 }) {
+  const { palette } = useTheme();
   const currency = finance.currency;
 
   return (
     <View style={styles.root}>
-      <Text style={styles.section}>{section}</Text>
+      <Text style={[styles.section, { color: palette.textMuted }]}>
+        {section}
+      </Text>
       <SurfaceCard style={styles.card}>
         <View style={styles.row}>
           <MetricCell label="Men" value={attendance.menCount} />
@@ -57,9 +66,16 @@ export function ScopeHomeMetrics({
           <MetricCell label="Youth" value={attendance.youthCount} />
           <MetricCell label="Children" value={attendance.childrenCount} />
         </View>
-        <View style={styles.divider} />
+        <View
+          style={[styles.divider, { backgroundColor: palette.borderSubtle }]}
+        />
         <View style={styles.row}>
-          <MetricCell label="Tithe" value={finance.tithe} money currency={currency} />
+          <MetricCell
+            label="Tithe"
+            value={finance.tithe}
+            money
+            currency={currency}
+          />
           <MetricCell
             label="Offering"
             value={finance.offering}
@@ -94,7 +110,6 @@ const styles = StyleSheet.create({
   },
   section: {
     ...typography.overline,
-    color: colors.textMuted,
   },
   card: {
     padding: spacing.md,
@@ -107,22 +122,19 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: colors.bgSubtle,
     borderRadius: radius.md,
     padding: spacing.sm,
     gap: 4,
   },
   label: {
     ...typography.caption,
-    color: colors.textMuted,
   },
   value: {
     ...typography.callout,
-    color: colors.textPrimary,
     fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   divider: {
     height: 1,
-    backgroundColor: colors.borderSubtle,
   },
 });
