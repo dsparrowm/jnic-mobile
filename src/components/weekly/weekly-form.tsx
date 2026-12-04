@@ -16,7 +16,6 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
 import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export type WeeklyFormValues = WeeklyReportInput;
 
@@ -119,7 +118,6 @@ export function WeeklyReportFields({
   onSubmit: (values: WeeklyFormValues) => Promise<void>;
 }) {
   const locked = existingReport ? !existingReport.editable : false;
-  const { palette } = useTheme();
   const [values, setValues] = useState<DraftValues>(() =>
     toDraft(existingReport, defaultServiceDate),
   );
@@ -264,7 +262,7 @@ export function WeeklyReportFields({
         <InlineNotice message="This report is locked after your zone forwarded it and can no longer be edited." />
       ) : null}
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>Service</Text>
+      <Text style={styles.section}>Service</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Service date"
@@ -272,12 +270,11 @@ export function WeeklyReportFields({
         onPress={() => setDateOpen(true)}
         style={({ pressed }) => [
           styles.dateField,
-          { backgroundColor: palette.bgSubtle, borderColor: palette.border },
           pressed && !locked && styles.pressed,
         ]}
       >
-        <Text style={[styles.dateLabel, { color: palette.textMuted }]}>Service date</Text>
-        <Text style={[styles.dateValue, { color: palette.textPrimary }]}>
+        <Text style={styles.dateLabel}>Service date</Text>
+        <Text style={styles.dateValue}>
           {values.serviceDate
             ? formatWeekEndingLabel(values.serviceDate)
             : "Choose a day"}
@@ -295,29 +292,16 @@ export function WeeklyReportFields({
           setNoService((current) => !current);
           setFormError(null);
         }}
-        style={({ pressed }) => [
-          styles.checkRow,
-          { backgroundColor: palette.bgSubtle },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}
       >
-        <View
-          style={[
-            styles.checkbox,
-            { borderColor: palette.border, backgroundColor: palette.bgSurface },
-            noService && [
-              styles.checkboxOn,
-              { backgroundColor: palette.gold, borderColor: palette.gold },
-            ],
-          ]}
-        >
+        <View style={[styles.checkbox, noService && styles.checkboxOn]}>
           {noService ? (
-            <Ionicons name="checkmark" size={16} color={palette.goldForeground} />
+            <Ionicons name="checkmark" size={16} color={colors.goldForeground} />
           ) : null}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.checkTitle, { color: palette.textPrimary }]}>No service this week</Text>
-          <Text style={[styles.checkBody, { color: palette.textMuted }]}>
+          <Text style={styles.checkTitle}>No service this week</Text>
+          <Text style={styles.checkBody}>
             Sends zeros for attendance and finance if the branch did not meet.
           </Text>
         </View>
@@ -336,7 +320,7 @@ export function WeeklyReportFields({
         />
       ) : null}
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>Attendance</Text>
+      <Text style={styles.section}>Attendance</Text>
       <CountField
         label="Men"
         value={values.menCount}
@@ -378,7 +362,7 @@ export function WeeklyReportFields({
         }
       />
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>People &amp; growth</Text>
+      <Text style={styles.section}>People &amp; growth</Text>
       <CountField
         label="First-time visitors"
         value={values.firstTimeVisitors}
@@ -404,8 +388,8 @@ export function WeeklyReportFields({
         }
       />
       {hasUnitList ? (
-        <View style={[styles.unitList, { backgroundColor: palette.bgSubtle, borderColor: palette.border }]}>
-          <Text style={[styles.unitListTitle, { color: palette.textPrimary }]}>
+        <View style={styles.unitList}>
+          <Text style={styles.unitListTitle}>
             Service units active ({activeUnitIds.length})
           </Text>
           {serviceUnits!.map((unit) => {
@@ -415,20 +399,16 @@ export function WeeklyReportFields({
                 key={unit.id}
                 disabled={disabled}
                 onPress={() => toggleUnit(unit.id)}
-                style={[
-                  styles.unitRow,
-                  { borderColor: palette.border },
-                  checked && [styles.unitRowActive, { backgroundColor: palette.goldSoft, borderColor: palette.gold }],
-                ]}
+                style={[styles.unitRow, checked && styles.unitRowActive]}
               >
                 <Ionicons
                   name={checked ? "checkbox" : "square-outline"}
                   size={20}
-                  color={checked ? palette.gold : palette.textMuted}
+                  color={checked ? colors.gold : colors.textMuted}
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.unitName, { color: palette.textPrimary }]}>{unit.name}</Text>
-                  <Text style={[styles.unitDirectorate, { color: palette.textMuted }]}>
+                  <Text style={styles.unitName}>{unit.name}</Text>
+                  <Text style={styles.unitDirectorate}>
                     {unit.directorateName}
                   </Text>
                 </View>
@@ -455,7 +435,7 @@ export function WeeklyReportFields({
         }
       />
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>Notes &amp; plans</Text>
+      <Text style={styles.section}>Notes &amp; plans</Text>
       <Field
         label="Pastoral issues"
         placeholder="Anything needing attention"
@@ -490,7 +470,7 @@ export function WeeklyReportFields({
         editable={!locked && !loading}
       />
 
-      <Text style={[styles.section, { color: palette.textMuted }]}>Finance</Text>
+      <Text style={styles.section}>Finance</Text>
       <MoneyField
         label="Tithe"
         value={values.tithe}
@@ -513,17 +493,17 @@ export function WeeklyReportFields({
       />
 
       <SurfaceCard style={styles.totals}>
-        <Text style={[styles.totalsTitle, { color: palette.textPrimary }]}>This week</Text>
+        <Text style={styles.totalsTitle}>This week</Text>
         <View style={styles.totalsRow}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.totalsLabel, { color: palette.textMuted }]}>Attendance</Text>
-            <Text style={[styles.totalsValue, { color: palette.textPrimary }]}>
+            <Text style={styles.totalsLabel}>Attendance</Text>
+            <Text style={styles.totalsValue}>
               {formatCount(attendanceTotal)}
             </Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.totalsLabel, { color: palette.textMuted }]}>Income</Text>
-            <Text style={[styles.totalsValue, { color: palette.textPrimary }]}>{formatMoney(financeTotal)}</Text>
+            <Text style={styles.totalsLabel}>Income</Text>
+            <Text style={styles.totalsValue}>{formatMoney(financeTotal)}</Text>
           </View>
         </View>
       </SurfaceCard>
@@ -558,28 +538,12 @@ export function WeeklyReportFields({
                   setValues((current) => ({ ...current, serviceDate: day }));
                   setDateOpen(false);
                 }}
-                style={[
-                  styles.dayChip,
-                  { backgroundColor: palette.bgSurface, borderColor: palette.border },
-                  selected && [styles.dayChipOn, { backgroundColor: palette.gold, borderColor: palette.gold }],
-                ]}
+                style={[styles.dayChip, selected && styles.dayChipOn]}
               >
-                <Text
-                  style={[
-                    styles.dayName,
-                    { color: palette.textMuted },
-                    selected && [styles.dayOnText, { color: palette.goldForeground }],
-                  ]}
-                >
+                <Text style={[styles.dayName, selected && styles.dayOnText]}>
                   {weekdayShort(day)}
                 </Text>
-                <Text
-                  style={[
-                    styles.dayNum,
-                    { color: palette.textPrimary },
-                    selected && [styles.dayOnText, { color: palette.goldForeground }],
-                  ]}
-                >
+                <Text style={[styles.dayNum, selected && styles.dayOnText]}>
                   {dayNumber(day)}
                 </Text>
               </Pressable>
@@ -594,18 +558,18 @@ export function WeeklyReportFields({
           subtitle={branchName ?? "Your branch"}
           onClose={() => setConfirmOpen(false)}
         />
-        <Text style={[styles.confirmMeta, { color: palette.textMuted }]}>
+        <Text style={styles.confirmMeta}>
           {formatWeekEndingLabel(values.serviceDate) === weekEnding
             ? `Service date ${weekEnding}`
             : `${formatWeekEndingLabel(values.serviceDate)} · week ending ${weekEnding}`}
         </Text>
         {noService ? (
           <>
-            <Text style={[styles.confirmMeta, { color: palette.textMuted }]}>
+            <Text style={styles.confirmMeta}>
               No service — zeros will be sent.
             </Text>
             {values.noServiceNote.trim() ? (
-              <Text style={[styles.confirmMeta, { color: palette.textMuted }]}>
+              <Text style={styles.confirmMeta}>
                 Reason: {values.noServiceNote.trim()}
               </Text>
             ) : null}
@@ -613,14 +577,14 @@ export function WeeklyReportFields({
         ) : (
           <View style={styles.totalsRow}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.totalsLabel, { color: palette.textMuted }]}>Attendance</Text>
-              <Text style={[styles.totalsValue, { color: palette.textPrimary }]}>
+              <Text style={styles.totalsLabel}>Attendance</Text>
+              <Text style={styles.totalsValue}>
                 {formatCount(attendanceTotal)}
               </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.totalsLabel, { color: palette.textMuted }]}>Income</Text>
-              <Text style={[styles.totalsValue, { color: palette.textPrimary }]}>
+              <Text style={styles.totalsLabel}>Income</Text>
+              <Text style={styles.totalsValue}>
                 {formatMoney(financeTotal)}
               </Text>
             </View>

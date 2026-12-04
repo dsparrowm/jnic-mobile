@@ -2,7 +2,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatWeekEndingLabel, shiftWeekOf } from "@repo/types";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function WeekPicker({
   weekOf,
@@ -11,7 +10,6 @@ export function WeekPicker({
   weekOf: string;
   onChange: (weekOf: string) => void;
 }) {
-  const { palette } = useTheme();
   return (
     <View style={styles.row}>
       <Pressable
@@ -20,11 +18,11 @@ export function WeekPicker({
         onPress={() => onChange(shiftWeekOf(weekOf, -1))}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-back" size={20} color={palette.textPrimary} />
+        <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
       </Pressable>
       <View style={styles.copy}>
-        <Text style={[styles.kicker, { color: palette.textMuted }]}>Week ending</Text>
-        <Text style={[styles.label, { color: palette.textPrimary }]}>{formatWeekEndingLabel(weekOf)}</Text>
+        <Text style={styles.kicker}>Week ending</Text>
+        <Text style={styles.label}>{formatWeekEndingLabel(weekOf)}</Text>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -32,7 +30,7 @@ export function WeekPicker({
         onPress={() => onChange(shiftWeekOf(weekOf, 1))}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
+        <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
       </Pressable>
     </View>
   );

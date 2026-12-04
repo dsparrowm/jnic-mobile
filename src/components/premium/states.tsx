@@ -1,10 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
-  const { palette } = useTheme();
   return (
     <View accessibilityLabel="Loading content" style={styles.skeletonWrap}>
       {Array.from({ length: rows }, (_, index) => (
@@ -12,7 +10,6 @@ export function ScreenSkeleton({ rows = 4 }: { rows?: number }) {
           key={index}
           style={[
             styles.skeleton,
-            { backgroundColor: palette.bgSubtle },
             index === 0 ? styles.skeletonLead : styles.skeletonRow,
           ]}
         />
@@ -28,22 +25,21 @@ export function InlineNotice({
   message: string;
   tone?: "error" | "warning" | "info";
 }) {
-  const { palette } = useTheme();
   const config = {
     error: {
       icon: "alert-circle" as const,
-      foreground: palette.error,
-      background: palette.errorSoft,
+      foreground: colors.error,
+      background: colors.errorSoft,
     },
     warning: {
       icon: "warning" as const,
-      foreground: palette.warning,
-      background: palette.warningSoft,
+      foreground: colors.warning,
+      background: colors.warningSoft,
     },
     info: {
       icon: "information-circle" as const,
-      foreground: palette.info,
-      background: palette.infoSoft,
+      foreground: colors.info,
+      background: colors.infoSoft,
     },
   }[tone];
 
@@ -54,7 +50,7 @@ export function InlineNotice({
       style={[styles.notice, { backgroundColor: config.background }]}
     >
       <Ionicons name={config.icon} size={18} color={config.foreground} />
-      <Text style={[styles.noticeText, { color: palette.textPrimary }]}>{message}</Text>
+      <Text style={styles.noticeText}>{message}</Text>
     </View>
   );
 }
@@ -66,24 +62,19 @@ export function ScreenErrorState({
   message: string;
   onRetry: () => void;
 }) {
-  const { palette } = useTheme();
   return (
-    <View style={[styles.errorCard, { backgroundColor: palette.bgSurface }]}>
-      <View style={[styles.errorIcon, { backgroundColor: palette.errorSoft }]}>
-        <Ionicons name="cloud-offline-outline" size={24} color={palette.error} />
+    <View style={styles.errorCard}>
+      <View style={styles.errorIcon}>
+        <Ionicons name="cloud-offline-outline" size={24} color={colors.error} />
       </View>
-      <Text style={[styles.errorTitle, { color: palette.textPrimary }]}>Couldn’t load this page</Text>
-      <Text style={[styles.errorBody, { color: palette.textMuted }]}>{message}</Text>
+      <Text style={styles.errorTitle}>Couldn’t load this page</Text>
+      <Text style={styles.errorBody}>{message}</Text>
       <Pressable
         accessibilityRole="button"
         onPress={onRetry}
-        style={({ pressed }) => [
-          styles.retry,
-          { backgroundColor: palette.gold },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
       >
-        <Text style={[styles.retryText, { color: palette.goldForeground }]}>Try again</Text>
+        <Text style={styles.retryText}>Try again</Text>
       </Pressable>
     </View>
   );
@@ -98,14 +89,13 @@ export function EmptyPanel({
   title: string;
   body?: string;
 }) {
-  const { palette } = useTheme();
   return (
-    <View style={[styles.empty, { backgroundColor: palette.bgSurface }]}>
-      <View style={[styles.emptyIcon, { backgroundColor: palette.goldSoft }]}>
-        <Ionicons name={icon} size={22} color={palette.goldText} />
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name={icon} size={22} color={colors.goldText} />
       </View>
-      <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>{title}</Text>
-      {body ? <Text style={[styles.emptyBody, { color: palette.textMuted }]}>{body}</Text> : null}
+      <Text style={styles.emptyTitle}>{title}</Text>
+      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
     </View>
   );
 }

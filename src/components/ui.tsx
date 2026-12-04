@@ -14,7 +14,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { EmptyPanel } from "@/src/components/premium/states";
-import { useTheme } from "@/src/theme/theme-context";
 
 import {
   colors,
@@ -40,17 +39,12 @@ export function ScreenTitle({
   right?: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
   return (
     <View style={[styles.screenTitle, { paddingTop: insets.top + 6 }]}>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.screenTitleText, { color: palette.textPrimary }]}>
-          {title}
-        </Text>
+        <Text style={styles.screenTitleText}>{title}</Text>
         {subtitle ? (
-          <Text style={[styles.screenTitleSub, { color: palette.textMuted }]}>
-            {subtitle}
-          </Text>
+          <Text style={styles.screenTitleSub}>{subtitle}</Text>
         ) : null}
       </View>
       {right}
@@ -67,12 +61,10 @@ export function Screen({
   style?: ViewStyle;
   padded?: boolean;
 }) {
-  const { palette } = useTheme();
   return (
     <View
       style={[
         styles.screen,
-        { backgroundColor: palette.bgBase },
         padded && { paddingHorizontal: layout.screenPad },
         style,
       ]}
@@ -89,14 +81,8 @@ export function Overline({
   children: string;
   light?: boolean;
 }) {
-  const { palette } = useTheme();
   return (
-    <Text
-      style={[
-        styles.overline,
-        { color: light ? palette.textOnNavyMuted : palette.textMuted },
-      ]}
-    >
+    <Text style={[styles.overline, light && { color: colors.textOnNavyMuted }]}>
       {children}
     </Text>
   );
@@ -111,35 +97,25 @@ export function Field({
   ...props
 }: TextInputProps & { label: string; tone?: "default" | "onNavy" }) {
   const [focused, setFocused] = useState(false);
-  const { palette } = useTheme();
   const onNavy = tone === "onNavy";
   return (
     <View style={styles.field}>
       {label ? (
-        <Text
-          style={[
-            styles.fieldLabel,
-            { color: onNavy ? palette.textOnNavyMuted : palette.textMuted },
-          ]}
-        >
+        <Text style={[styles.fieldLabel, onNavy && styles.fieldLabelOnNavy]}>
           {label}
         </Text>
       ) : null}
       <TextInput
         placeholderTextColor={
-          onNavy ? palette.textOnNavyMuted : palette.textMuted
+          onNavy ? colors.textOnNavyMuted : colors.textMuted
         }
         style={[
           styles.fieldInput,
-          {
-            color: onNavy ? palette.textOnNavy : palette.textPrimary,
-            backgroundColor: onNavy ? palette.navyMuted : palette.bgSubtle,
-          },
-          onNavy && { borderColor: palette.goldBorder },
-          focused && {
-            backgroundColor: onNavy ? palette.navyMuted : palette.bgSurface,
-            borderColor: palette.gold,
-          },
+          onNavy && styles.fieldInputOnNavy,
+          focused &&
+            (onNavy
+              ? styles.fieldInputOnNavyFocused
+              : styles.fieldInputFocused),
           style,
         ]}
         onFocus={(event) => {
@@ -170,14 +146,13 @@ export function PrimaryButton({
   disabled?: boolean;
   tone?: "gold" | "navy" | "danger";
 }) {
-  const { palette } = useTheme();
   const bg =
     tone === "navy"
-      ? palette.navyMuted
+      ? colors.navyMuted
       : tone === "danger"
-        ? palette.error
-        : palette.gold;
-  const fg = tone === "gold" ? palette.goldForeground : palette.textOnNavy;
+        ? colors.error
+        : colors.gold;
+  const fg = tone === "gold" ? colors.goldForeground : colors.textOnNavy;
   return (
     <Pressable
       accessibilityRole="button"
@@ -217,7 +192,6 @@ export function GhostButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
-  const { palette } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -230,12 +204,10 @@ export function GhostButton({
       disabled={disabled}
       style={({ pressed }) => [
         styles.ghostBtn,
-        pressed && { backgroundColor: palette.bgSubtle },
+        pressed && { backgroundColor: colors.bgSubtle },
       ]}
     >
-      <Text style={[styles.ghostBtnText, { color: palette.textPrimary }]}>
-        {label}
-      </Text>
+      <Text style={styles.ghostBtnText}>{label}</Text>
     </Pressable>
   );
 }
@@ -249,7 +221,6 @@ export function Chip({
   active?: boolean;
   onPress: () => void;
 }) {
-  const { palette } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -259,20 +230,9 @@ export function Chip({
         lightHaptic();
         onPress();
       }}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: active ? palette.gold : palette.bgSurface,
-          borderColor: active ? palette.gold : palette.border,
-        },
-      ]}
+      style={[styles.chip, active && styles.chipActive]}
     >
-      <Text
-        style={[
-          styles.chipText,
-          { color: active ? palette.goldForeground : palette.textPrimary },
-        ]}
-      >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>
         {label}
       </Text>
     </Pressable>
@@ -319,7 +279,6 @@ export function ListRow({
   first?: boolean;
   last?: boolean;
 }) {
-  const { palette } = useTheme();
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -327,33 +286,23 @@ export function ListRow({
       disabled={!onPress}
       style={({ pressed }) => [
         styles.listRow,
-        { backgroundColor: palette.bgSurface },
         first && styles.listRowFirst,
         last && styles.listRowLast,
-        !last && [styles.listRowDivider, { borderBottomColor: palette.borderSubtle }],
-        pressed && onPress && { backgroundColor: palette.bgSubtle },
+        !last && styles.listRowDivider,
+        pressed && onPress && { backgroundColor: colors.bgSubtle },
       ]}
     >
       <View style={styles.listRowBody}>
-        <Text
-          style={[styles.listRowTitle, { color: palette.textPrimary }]}
-          numberOfLines={1}
-        >
+        <Text style={styles.listRowTitle} numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text
-            style={[styles.listRowSubtitle, { color: palette.textMuted }]}
-            numberOfLines={1}
-          >
+          <Text style={styles.listRowSubtitle} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
         {meta ? (
-          <Text
-            style={[styles.listRowMeta, { color: palette.textMuted }]}
-            numberOfLines={1}
-          >
+          <Text style={styles.listRowMeta} numberOfLines={1}>
             {meta}
           </Text>
         ) : null}
@@ -364,12 +313,7 @@ export function ListRow({
 }
 
 export function Group({ children }: { children: React.ReactNode }) {
-  const { palette } = useTheme();
-  return (
-    <View style={[styles.group, { backgroundColor: palette.bgSurface }]}>
-      {children}
-    </View>
-  );
+  return <View style={styles.group}>{children}</View>;
 }
 
 export function EmptyState({ title, body }: { title: string; body?: string }) {
@@ -392,7 +336,6 @@ export function Avatar({
       .slice(0, 2)
       .map((p) => p[0]?.toUpperCase())
       .join("") || "?";
-  const { palette } = useTheme();
   return (
     <View
       accessibilityLabel={`${name || "User"} profile picture`}
@@ -402,7 +345,6 @@ export function Avatar({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: palette.navyMuted,
         },
       ]}
     >
@@ -413,9 +355,7 @@ export function Avatar({
           resizeMode="cover"
         />
       ) : (
-        <Text
-          style={[styles.avatarText, { fontSize: size * 0.34, color: palette.gold }]}
-        >
+        <Text style={[styles.avatarText, { fontSize: size * 0.34 }]}>
           {initials}
         </Text>
       )}

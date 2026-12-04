@@ -5,7 +5,6 @@ import { api, ApiError } from "@/src/lib/api";
 import { Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { InlineNotice } from "@/src/components/premium/states";
 import { colors, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function FeedbackThread({
   reportId,
@@ -24,7 +23,6 @@ export function FeedbackThread({
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [replyTo, setReplyTo] = useState<FeedbackRecord | null>(null);
-  const { palette } = useTheme();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -93,32 +91,32 @@ export function FeedbackThread({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.title, { color: palette.textPrimary }]}>Feedback</Text>
-      {loading ? <Text style={[styles.meta, { color: palette.textMuted }]}>Loading feedback…</Text> : null}
+      <Text style={styles.title}>Feedback</Text>
+      {loading ? <Text style={styles.meta}>Loading feedback…</Text> : null}
       {error ? <InlineNotice message={error} /> : null}
       {items.length === 0 && !loading ? (
-        <Text style={[styles.meta, { color: palette.textMuted }]}>No feedback on this report yet.</Text>
+        <Text style={styles.meta}>No feedback on this report yet.</Text>
       ) : (
         items.map((item) => {
           const canReply =
             currentUserId != null && canReplyToFeedback(currentUserId, item);
 
           return (
-            <View key={item.id} style={[styles.item, { backgroundColor: palette.bgSubtle }]}>
+            <View key={item.id} style={styles.item}>
               <View style={styles.itemHeader}>
-                <Text style={[styles.from, { color: palette.textPrimary }]}>{item.fromUser.name}</Text>
+                <Text style={styles.from}>{item.fromUser.name}</Text>
                 {canReply ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => startReply(item)}
                     style={({ pressed }) => [pressed && { opacity: 0.7 }]}
                   >
-                    <Text style={[styles.replyAction, { color: palette.goldText }]}>Reply</Text>
+                    <Text style={styles.replyAction}>Reply</Text>
                   </Pressable>
                 ) : null}
               </View>
-              <Text style={[styles.body, { color: palette.textPrimary }]}>{item.message}</Text>
-              <Text style={[styles.meta, { color: palette.textMuted }]}>
+              <Text style={styles.body}>{item.message}</Text>
+              <Text style={styles.meta}>
                 To {item.toUser.name} ·{" "}
                 {new Date(item.createdAt).toLocaleString()}
               </Text>
@@ -130,7 +128,7 @@ export function FeedbackThread({
         <View style={styles.composer}>
           {replyTo ? (
             <View style={styles.replyBanner}>
-              <Text style={[styles.replyLabel, { color: palette.textMuted }]}>
+              <Text style={styles.replyLabel}>
                 Replying to {replyTo.fromUser.name}
               </Text>
               <GhostButton label="Cancel" onPress={cancelReply} />

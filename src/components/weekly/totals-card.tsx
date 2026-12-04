@@ -3,7 +3,6 @@ import type { WeeklyReportAttendance, WeeklyReportFinance } from "@repo/types";
 import { formatCount, formatMoney } from "@/src/lib/format";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { colors, fonts, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function TotalsCard({
   title,
@@ -14,12 +13,11 @@ export function TotalsCard({
   attendance: WeeklyReportAttendance;
   finance: WeeklyReportFinance;
 }) {
-  const { palette } = useTheme();
   return (
     <SurfaceCard style={styles.card}>
-      <Text style={[styles.title, { color: palette.textPrimary }]}>{title}</Text>
+      <Text style={styles.title}>{title}</Text>
       <View style={styles.group}>
-        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>Attendance</Text>
+        <Text style={styles.groupLabel}>Attendance</Text>
         <View style={styles.grid}>
           <Stat label="Men" value={formatCount(attendance.menCount)} />
           <Stat label="Women" value={formatCount(attendance.womenCount)} />
@@ -34,7 +32,7 @@ export function TotalsCard({
         </View>
       </View>
       <View style={styles.group}>
-        <Text style={[styles.groupLabel, { color: palette.textMuted }]}>Finance</Text>
+        <Text style={styles.groupLabel}>Finance</Text>
         <View style={styles.grid}>
           <Stat label="Tithe" value={formatMoney(finance.tithe, finance.currency)} />
           <Stat label="Offering" value={formatMoney(finance.offering, finance.currency)} />
@@ -46,11 +44,10 @@ export function TotalsCard({
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
-  const { palette } = useTheme();
   return (
     <View style={styles.stat}>
-      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
-      <Text style={[styles.value, { color: palette.textPrimary }]}>{value}</Text>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
     </View>
   );
 }

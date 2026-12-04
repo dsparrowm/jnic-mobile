@@ -16,7 +16,6 @@ import { EmptyPanel, InlineNotice, ScreenSkeleton } from "@/src/components/premi
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 function periodKeyFor(cadence: MyReportTemplate["cadence"]): string {
   const now = new Date();
@@ -49,7 +48,6 @@ export default function DutiesScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ submit?: string }>();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
   const [templates, setTemplates] = useState<MyReportTemplate[]>([]);
   const [queue, setQueue] = useState<TemplateReportRecord[]>([]);
   const [mine, setMine] = useState<TemplateReportRecord[]>([]);
@@ -136,7 +134,7 @@ export default function DutiesScreen() {
   if (!user) return null;
 
   return (
-    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+    <View style={styles.root}>
       <WeeklyStackBar
         title="Directorate duties"
         subtitle="Reports for your desk, unit and directorate seats"
@@ -171,8 +169,8 @@ export default function DutiesScreen() {
               <SurfaceCard key={t.id} style={styles.card}>
                 <View style={styles.cardTop}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>{t.name}</Text>
-                    <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
+                    <Text style={styles.cardTitle}>{t.name}</Text>
+                    <Text style={styles.cardMeta}>
                       {t.directorate.name} · {cadenceLabel(t)}
                     </Text>
                   </View>
@@ -182,7 +180,7 @@ export default function DutiesScreen() {
                   />
                 </View>
                 {t.scopes.map((s) => (
-                  <Text key={s.label} style={[styles.scope, { color: palette.textMuted }]}>
+                  <Text key={s.label} style={styles.scope}>
                     {s.label}
                   </Text>
                 ))}
@@ -195,10 +193,10 @@ export default function DutiesScreen() {
               <SectionHeader title="Awaiting my review" />
               {queue.map((r) => (
                 <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
+                  <Text style={styles.cardTitle}>
                     {r.template.code} — {r.template.name}
                   </Text>
-                  <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
+                  <Text style={styles.cardMeta}>
                     {r.template.directorate.name} · {r.periodKey}
                     {r.serviceUnit
                       ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
@@ -206,7 +204,7 @@ export default function DutiesScreen() {
                     {r.submittedBy ? ` · by ${r.submittedBy.name}` : ""}
                   </Text>
                   {Object.entries(r.data ?? {}).map(([k, v]) => (
-                    <Text key={k} style={[styles.dataRow, { color: palette.textPrimary }]}>
+                    <Text key={k} style={styles.dataRow}>
                       <Text style={styles.dataKey}>{k.replace(/_/g, " ")}:</Text>{" "}
                       {String(v)}
                     </Text>
@@ -225,10 +223,10 @@ export default function DutiesScreen() {
               <SectionHeader title="My submissions" />
               {mine.map((r) => (
                 <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
+                  <Text style={styles.cardTitle}>
                     {r.template.code} — {r.periodKey}
                   </Text>
-                  <Text style={[styles.cardMeta, { color: palette.textMuted }]}>
+                  <Text style={styles.cardMeta}>
                     {r.template.directorate.name} · {r.status.replace(/_/g, " ")}
                   </Text>
                 </SurfaceCard>
@@ -260,18 +258,13 @@ export default function DutiesScreen() {
                     onPress={() => setScopeIdx(i)}
                     style={[
                       styles.scopeChip,
-                      { borderColor: palette.border },
-                      i === scopeIdx && [
-                        styles.scopeChipActive,
-                        { borderColor: palette.gold, backgroundColor: palette.goldSoft },
-                      ],
+                      i === scopeIdx && styles.scopeChipActive,
                     ]}
                   >
                     <Text
                       style={[
                         styles.scopeChipText,
-                        { color: palette.textMuted },
-                        i === scopeIdx && [styles.scopeChipTextActive, { color: palette.goldText }],
+                        i === scopeIdx && styles.scopeChipTextActive,
                       ]}
                     >
                       {s.label}

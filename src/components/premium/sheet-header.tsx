@@ -1,7 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function SheetHeader({
   title,
@@ -14,14 +13,13 @@ export function SheetHeader({
   onClose: () => void;
   closeDisabled?: boolean;
 }) {
-  const { palette } = useTheme();
   return (
     <View style={styles.wrap}>
-      <View style={[styles.handle, { backgroundColor: palette.border }]} />
+      <View style={styles.handle} />
       <View style={styles.row}>
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: palette.textPrimary }]}>{title}</Text>
-          {subtitle ? <Text style={[styles.subtitle, { color: palette.textMuted }]}>{subtitle}</Text> : null}
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -30,12 +28,11 @@ export function SheetHeader({
           onPress={onClose}
           style={({ pressed }) => [
             styles.close,
-            { backgroundColor: palette.bgSubtle },
             closeDisabled && styles.disabled,
             pressed && !closeDisabled && styles.pressed,
           ]}
         >
-          <Ionicons name="close" size={20} color={palette.textPrimary} />
+          <Ionicons name="close" size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
     </View>

@@ -56,7 +56,6 @@ import {
   rollupTone,
 } from "@/src/components/weekly/status";
 import { colors, layout, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 function compactDirectorateLabel(label: string): string {
   if (label.length <= 12) return label;
@@ -90,7 +89,6 @@ export default function WeeklyIndexScreen() {
   const router = useRouter();
   const routeParams = useLocalSearchParams<{ forward?: string }>();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
   const [weekOf, setWeekOf] = useState(() => computeWeekOf(getTodayInLagos()));
   const [branchReport, setBranchReport] = useState<WeeklyReportRecord | null>(
     null,
@@ -326,7 +324,7 @@ export default function WeeklyIndexScreen() {
     .join(" · ");
 
   return (
-    <View style={[styles.root, { backgroundColor: palette.bgBase }]}>
+    <View style={styles.root}>
       <ReportsHero
         user={user}
         title="Reports"
@@ -400,18 +398,18 @@ export default function WeeklyIndexScreen() {
                     }
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.kicker, { color: palette.textMuted }]}>{template.name}</Text>
-                      <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
+                      <Text style={styles.kicker}>{template.name}</Text>
+                      <Text style={styles.cardTitle}>
                         File {template.code} · {template.directorate.name}
                       </Text>
-                      <Text style={[styles.captionLine, { color: palette.textMuted }]}>
+                      <Text style={styles.captionLine}>
                         {templateDueLabel(template)} · Tap to open the report form
                       </Text>
                     </View>
                     <Ionicons
                       name="chevron-forward"
                       size={18}
-                      color={palette.textMuted}
+                      color={colors.textMuted}
                     />
                   </Pressable>
                 </SurfaceCard>
@@ -442,12 +440,12 @@ export default function WeeklyIndexScreen() {
               <SurfaceCard style={styles.card}>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.kicker, { color: palette.textMuted }]}>
+                    <Text style={styles.kicker}>
                       {user?.branchName ??
                         branchReport?.branch.name ??
                         "My branch"}
                     </Text>
-                    <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>
+                    <Text style={styles.cardTitle}>
                       {branchReport
                         ? "Report submitted"
                         : branchKnown
@@ -495,16 +493,16 @@ export default function WeeklyIndexScreen() {
                 onPress={() => router.push("/weekly/duties")}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.kicker, { color: palette.textMuted }]}>Directorate line</Text>
-                  <Text style={[styles.cardTitle, { color: palette.textPrimary }]}>Directorate duties</Text>
-                  <Text style={[styles.captionLine, { color: palette.textMuted }]}>
+                  <Text style={styles.kicker}>Directorate line</Text>
+                  <Text style={styles.cardTitle}>Directorate duties</Text>
+                  <Text style={styles.captionLine}>
                     D1–D6 reports for your unit, desk and directorate seats.
                   </Text>
                 </View>
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color={palette.textMuted}
+                  color={colors.textMuted}
                 />
               </Pressable>
             </SurfaceCard>

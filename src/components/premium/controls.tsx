@@ -1,7 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, radius, spacing, typography } from "@/src/theme/tokens";
-import { useTheme } from "@/src/theme/theme-context";
 
 export function StatusPill({
   label,
@@ -10,13 +9,12 @@ export function StatusPill({
   label: string;
   tone?: "success" | "warning" | "info" | "danger" | "neutral";
 }) {
-  const { palette } = useTheme();
   const config = {
-    success: { foreground: palette.success, background: palette.successSoft },
-    warning: { foreground: palette.warning, background: palette.warningSoft },
-    info: { foreground: palette.info, background: palette.infoSoft },
-    danger: { foreground: palette.error, background: palette.errorSoft },
-    neutral: { foreground: palette.textMuted, background: palette.bgSubtle },
+    success: { foreground: colors.success, background: colors.successSoft },
+    warning: { foreground: colors.warning, background: colors.warningSoft },
+    info: { foreground: colors.info, background: colors.infoSoft },
+    danger: { foreground: colors.error, background: colors.errorSoft },
+    neutral: { foreground: colors.textMuted, background: colors.bgSubtle },
   }[tone];
   return (
     <View style={[styles.pill, { backgroundColor: config.background }]}>
@@ -34,23 +32,17 @@ export function SearchField({
   onChangeText: (value: string) => void;
   placeholder: string;
 }) {
-  const { palette } = useTheme();
   return (
-    <View
-      style={[
-        styles.search,
-        { backgroundColor: palette.bgSurface, borderColor: palette.borderSubtle },
-      ]}
-    >
-      <Ionicons name="search" size={18} color={palette.textMuted} />
+    <View style={styles.search}>
+      <Ionicons name="search" size={18} color={colors.textMuted} />
       <TextInput
         accessibilityLabel={placeholder}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={palette.textMuted}
+        placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
-        style={[styles.searchInput, { color: palette.textPrimary }]}
+        style={styles.searchInput}
       />
       {value ? (
         <Pressable
@@ -59,7 +51,7 @@ export function SearchField({
           hitSlop={8}
           onPress={() => onChangeText("")}
         >
-          <Ionicons name="close-circle" size={18} color={palette.textMuted} />
+          <Ionicons name="close-circle" size={18} color={colors.textMuted} />
         </Pressable>
       ) : null}
     </View>
@@ -79,36 +71,27 @@ export function MonthPicker({
   onPrevious: () => void;
   onNext: () => void;
 }) {
-  const { palette } = useTheme();
   return (
-    <View style={[styles.month, { backgroundColor: palette.bgSurface }]}>
+    <View style={styles.month}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Previous month"
         onPress={onPrevious}
-        style={({ pressed }) => [
-          styles.monthButton,
-          { backgroundColor: palette.bgSubtle },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.monthButton, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-back" size={20} color={palette.textPrimary} />
+        <Ionicons name="chevron-back" size={20} color={colors.textPrimary} />
       </Pressable>
       <View style={styles.monthCopy}>
-        <Text style={[styles.monthLabel, { color: palette.textPrimary }]}>{monthNames[month - 1]}</Text>
-        <Text style={[styles.yearLabel, { color: palette.textMuted }]}>{year}</Text>
+        <Text style={styles.monthLabel}>{monthNames[month - 1]}</Text>
+        <Text style={styles.yearLabel}>{year}</Text>
       </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Next month"
         onPress={onNext}
-        style={({ pressed }) => [
-          styles.monthButton,
-          { backgroundColor: palette.bgSubtle },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.monthButton, pressed && styles.pressed]}
       >
-        <Ionicons name="chevron-forward" size={20} color={palette.textPrimary} />
+        <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
       </Pressable>
     </View>
   );
