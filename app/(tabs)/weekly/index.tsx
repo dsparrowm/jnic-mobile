@@ -229,8 +229,8 @@ export default function WeeklyIndexScreen() {
       <ReportsHero
         user={user}
         title="Reports"
-        subtitle={subtitle}
-        meta={user?.branchName ?? null}
+        subtitle={user?.branchName ?? subtitle}
+        meta={null}
         topInset={insets.top}
         tone="navy"
       />
@@ -268,12 +268,14 @@ export default function WeeklyIndexScreen() {
               <SurfaceCard style={styles.card}>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.kicker}>
+                    <Text style={[styles.kicker, { color: palette.textMuted }]}>
                       {user?.branchName ??
                         branchReport?.branch.name ??
                         "My branch"}
                     </Text>
-                    <Text style={styles.cardTitle}>
+                    <Text
+                      style={[styles.cardTitle, { color: palette.textPrimary }]}
+                    >
                       {branchReport
                         ? "Report submitted"
                         : branchKnown
@@ -321,16 +323,24 @@ export default function WeeklyIndexScreen() {
                 onPress={() => router.push("/weekly/duties")}
               >
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kicker}>Directorate line</Text>
-                  <Text style={styles.cardTitle}>Directorate duties</Text>
-                  <Text style={styles.captionLine}>
+                  <Text style={[styles.kicker, { color: palette.textMuted }]}>
+                    Directorate line
+                  </Text>
+                  <Text
+                    style={[styles.cardTitle, { color: palette.textPrimary }]}
+                  >
+                    Directorate duties
+                  </Text>
+                  <Text
+                    style={[styles.captionLine, { color: palette.textMuted }]}
+                  >
                     D1–D6 reports for your unit, desk and directorate seats.
                   </Text>
                 </View>
                 <Ionicons
                   name="chevron-forward"
                   size={18}
-                  color={colors.textMuted}
+                  color={palette.textMuted}
                 />
               </Pressable>
             </SurfaceCard>

@@ -188,7 +188,12 @@ export default function ProfileScreen() {
                   />
                 ) : null}
                 {assignment.footnote ? (
-                  <Text style={styles.assignmentFootnote}>
+                  <Text
+                    style={[
+                      styles.assignmentFootnote,
+                      { color: palette.textMuted },
+                    ]}
+                  >
                     {assignment.footnote}
                   </Text>
                 ) : null}

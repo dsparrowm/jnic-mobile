@@ -1,5 +1,7 @@
+import { useCallback } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { StatusBar } from "expo-status-bar";
+import { useFocusEffect } from "expo-router";
+import { setStatusBarStyle, StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/theme/theme-context";
@@ -32,6 +34,13 @@ export function FieldTopBar({
   const insets = useSafeAreaInsets();
   const { palette, isDark } = useTheme();
   const isSurface = tone === "surface";
+  const barStyle = isDark || !isSurface ? "light" : "dark";
+
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(barStyle, true);
+    }, [barStyle]),
+  );
 
   return (
     <View
@@ -45,7 +54,7 @@ export function FieldTopBar({
         },
       ]}
     >
-      <StatusBar style={isDark || !isSurface ? "light" : "dark"} />
+      <StatusBar style={barStyle} />
       <View style={styles.topBarLeft}>
         {onBack ? (
           <Pressable
