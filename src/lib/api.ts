@@ -633,6 +633,20 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
 
+  validateOnboarding: (token: string) =>
+    request<{
+      valid: boolean;
+      email: string;
+      name: string;
+      expiresAt: string;
+    }>(`/onboarding/validate/${encodeURIComponent(token.trim())}`),
+
+  completeOnboarding: (token: string, password: string) =>
+    request<AuthResponse>("/onboarding/complete", {
+      method: "POST",
+      body: JSON.stringify({ token: token.trim(), password }),
+    }),
+
   refresh: (refreshToken: string) =>
     request<AuthResponse>("/auth/refresh", {
       method: "POST",

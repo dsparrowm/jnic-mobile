@@ -1,5 +1,17 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
+function onboardingWebHost(): string | null {
+  const value = process.env.EXPO_PUBLIC_WEB_APP_URL?.trim();
+  if (!value) return null;
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return null;
+  }
+}
+
+const webHost = onboardingWebHost();
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "JNLOP",
@@ -18,6 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: "org.jnic.jnlop",
+    ...(webHost ? { associatedDomains: [`applinks:${webHost}`] } : {}),
   },
   android: {
     adaptiveIcon: {
@@ -29,6 +42,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "org.jnic.jnlop",
     predictiveBackGestureEnabled: true,
     softwareKeyboardLayoutMode: "resize",
+    ...(webHost
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: [
+                {
+                  scheme: "https",
+                  host: webHost,
+                  pathPrefix: "/onboard",
+                },
+              ],
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
   },
   androidStatusBar: {
     barStyle: "light-content",

@@ -1,5 +1,6 @@
-import { Redirect, Stack, usePathname, useRouter, useSegments } from "expo-router";
+import { Redirect, Stack, usePathname, useRootNavigationState, useRouter, useSegments} from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useURL } from "expo-linking";
 import { useEffect } from "react";
 import { ActivityIndicator, Image, Platform, View } from "react-native";
 import { useFonts } from "expo-font";
@@ -56,19 +57,26 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
   const router = useRouter();
   const pathname = usePathname();
+  const incomingUrl = useURL();
   const { palette } = useTheme();
+  const navigationState = useRootNavigationState();
+  const navigationReady = Boolean(navigationState?.key);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || !navigationReady) return;
     const inAuthGroup = segments[0] === "login";
-    if (!user && !inAuthGroup) {
+    const inOnboarding =
+      segments[0] === "onboard" ||
+      pathname.startsWith("/onboard/") ||
+      Boolean(incomingUrl?.includes("/onboard/"));
+    if (!user && !inAuthGroup && !inOnboarding) {
       router.replace("/login");
     } else if (user && inAuthGroup) {
       router.replace("/");
     }
-  }, [user, loading, segments, router]);
+  }, [user, loading, navigationReady, segments, pathname, incomingUrl, router]);
 
-  if (loading) {
+  if (loading || !navigationReady) {
     return (
       <View
         style={{
