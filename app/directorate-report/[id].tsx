@@ -58,6 +58,46 @@ function scopeLine(report: TemplateReportRecord): string {
   return report.template.directorate.name;
 }
 
+type AnswerGroup = {
+  title: string;
+  fields: ReportTemplateField[];
+};
+
+const ANSWER_GROUP_RULES: Array<{ title: string; pattern: RegExp }> = [
+  { title: "Issues and support", pattern: /issue|challenge|support|prayer|risk|need/i },
+  { title: "Plans and recommendations", pattern: /plan|recommendation|priority|next/i },
+  { title: "Activity and results", pattern: /outreach|people|convert|call|visit|integrat|church|partnership|activit|meeting|event|record|correspondence|project|finance|budget|fund|welfare|training|member|attendance|completion|performance|achievement/i },
+  { title: "Identity and period", pattern: /branch|location|unit|week|month|quarter|year|prepared|date|directorate|desk/i },
+];
+
+const ANSWER_GROUP_ORDER = [
+  "Identity and period",
+  "Activity and results",
+  "Issues and support",
+  "Plans and recommendations",
+  "Other answers",
+];
+
+function groupAnswerFields(fields: ReportTemplateField[]): AnswerGroup[] {
+  const groups: AnswerGroup[] = [];
+  const remaining = [...fields];
+
+  for (const rule of ANSWER_GROUP_RULES) {
+    const matched = remaining.filter((field) => rule.pattern.test(friendlyFieldLabel(field.label)));
+    if (matched.length) {
+      groups.push({ title: rule.title, fields: matched });
+      matched.forEach((field) => remaining.splice(remaining.indexOf(field), 1));
+    }
+  }
+
+  if (remaining.length) {
+    groups.push({ title: "Other answers", fields: remaining });
+  }
+  return groups.sort(
+    (a, b) => ANSWER_GROUP_ORDER.indexOf(a.title) - ANSWER_GROUP_ORDER.indexOf(b.title),
+  );
+}
+
 export default function DirectorateReportDetailScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -95,6 +135,8 @@ export default function DirectorateReportDetailScreen() {
     const templateFields = report.template.fields ?? [];
     return templateFields.length > 0 ? templateFields : fallbackFields(report.data ?? {});
   }, [report]);
+
+  const answerGroups = useMemo(() => groupAnswerFields(fields), [fields]);
 
   useEffect(() => {
     if (!report?.canCorrect) return;
@@ -174,9 +216,7 @@ export default function DirectorateReportDetailScreen() {
             <SurfaceCard style={styles.hero}>
               <View style={styles.heroTop}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.kicker}>{report.template.directorate.name}</Text>
-                  <Text style={styles.title}>{templateTitle(report.template)}</Text>
-                  <Text style={styles.meta}>{scopeLine(report)} · {report.periodKey}</Text>
+                  <Text style={styles.title}>{scopeLine(report)}</Text>
                   {templateRoute(report.template) ? <Text style={styles.routeText}>{templateRoute(report.template)}</Text> : null}
                 </View>
                 <StatusPill label={statusLabel(report.status)} tone={statusTone(report.status)} />
@@ -198,7 +238,7 @@ export default function DirectorateReportDetailScreen() {
             ) : null}
 
             <SectionHeader title={report.canCorrect ? "Correct report" : "Submitted answers"} />
-            <SurfaceCard style={styles.card}>
+            <SurfaceCard style={report.canCorrect ? styles.card : styles.answersCard}>
               {report.canCorrect ? (
                 <View style={styles.formFields}>
                   {fields.map((field) => (
@@ -217,10 +257,20 @@ export default function DirectorateReportDetailScreen() {
               ) : fields.length === 0 ? (
                 <Text style={styles.bodyText}>No answers recorded.</Text>
               ) : (
-                fields.map((field, index) => (
-                  <View key={field.key} style={[styles.answerRow, index > 0 && styles.answerDivider]}>
-                    <Text style={styles.answerLabel}>{friendlyFieldLabel(field.label)}</Text>
-                    <Text style={styles.answerValue}>{displayValue(report.data?.[field.key])}</Text>
+                answerGroups.map((group, groupIndex) => (
+                  <View key={group.title} style={[styles.answerGroup, groupIndex > 0 && styles.answerGroupDivider]}>
+                    <Text style={styles.answerGroupTitle}>{group.title}</Text>
+                    {group.fields.map((field, index) => {
+                      const numeric = field.type === "number" && displayValue(report.data?.[field.key]) !== "—";
+                      return (
+                        <View key={field.key} style={[styles.answerRow, index > 0 && styles.answerDivider]}>
+                          <Text style={styles.answerLabel}>{friendlyFieldLabel(field.label)}</Text>
+                          <Text style={numeric ? styles.answerNumber : styles.answerValue}>
+                            {displayValue(report.data?.[field.key])}
+                          </Text>
+                        </View>
+                      );
+                    })}
                   </View>
                 ))
               )}
@@ -318,16 +368,14 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, gap: spacing.md },
   hero: { padding: spacing.lg, gap: spacing.sm },
   heroTop: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  kicker: {
-    ...typography.caption,
-    color: palette.goldText,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  title: { ...typography.title2, color: palette.textPrimary },
+  title: { ...typography.title3, color: palette.textPrimary },
   meta: { ...typography.footnote, color: palette.textMuted, lineHeight: 18 },
   routeText: { ...typography.caption, color: palette.goldText, fontFamily: fonts.medium, marginTop: 2 },
   card: { padding: spacing.md },
+  answersCard: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
   returnCard: {
     padding: spacing.md,
     gap: spacing.xs,
@@ -337,15 +385,38 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   returnTitle: { ...typography.bodyStrong, color: palette.warning },
   bodyText: { ...typography.body, color: palette.textPrimary, lineHeight: 21 },
   formFields: { gap: spacing.sm },
-  answerRow: { paddingVertical: spacing.xs, gap: 3 },
+  answerGroup: {
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+  },
+  answerGroupDivider: {
+    marginTop: spacing.xs,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.borderSubtle,
+  },
+  answerGroupTitle: {
+    ...typography.overline,
+    color: palette.textMuted,
+    marginBottom: spacing.xs,
+  },
+  answerRow: { paddingVertical: spacing.sm, gap: 4 },
   answerDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.borderSubtle },
   answerLabel: {
-    ...typography.caption,
+    ...typography.footnote,
     color: palette.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
+    fontFamily: fonts.medium,
+    lineHeight: 18,
   },
-  answerValue: { ...typography.body, color: palette.textPrimary, lineHeight: 21 },
+  answerValue: { ...typography.body, color: palette.textPrimary, lineHeight: 22 },
+  answerNumber: {
+    ...typography.numeral,
+    color: palette.textPrimary,
+    fontFamily: fonts.displayStrong,
+    fontSize: 24,
+    lineHeight: 29,
+    marginTop: 1,
+  },
   timelineRow: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.xs },
   timelineIcon: {
     width: 26,
