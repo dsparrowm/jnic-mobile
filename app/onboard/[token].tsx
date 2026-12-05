@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Image,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -173,10 +174,17 @@ export default function OnboardPasswordScreen() {
               }}
               returnKeyType="go"
             />
-            <PrimaryButton
-              label={showPassword ? "Hide password" : "Show password"}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+              hitSlop={8}
+              style={styles.showPasswordRow}
               onPress={() => setShowPassword((value) => !value)}
-            />
+            >
+              <Text style={styles.showPasswordText}>
+                {showPassword ? "Hide password" : "Show password"}
+              </Text>
+            </Pressable>
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <PrimaryButton
               label="Set password & continue"
@@ -221,5 +229,15 @@ const createStyles = (palette: ThemeColors) =>
     title: { ...typography.title2, color: palette.textOnNavy, marginBottom: spacing.sm },
     info: { ...typography.body, color: palette.textOnNavyMuted, marginBottom: spacing.lg },
     form: { width: "100%" },
+    showPasswordRow: {
+      alignSelf: "flex-end",
+      marginTop: -spacing.sm,
+      marginBottom: spacing.md,
+    },
+    showPasswordText: {
+      ...typography.footnote,
+      fontWeight: "600",
+      color: palette.gold,
+    },
     error: { ...typography.footnote, color: palette.errorOnNavy, marginBottom: spacing.md },
   });
