@@ -1,7 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 import { useThemedStyles } from "@/src/theme/theme-context";
+import { useKeyboardAwareInputFocus } from "../keyboard-aware-scroll-view";
 
 
 export function StatusPill({
@@ -36,11 +38,15 @@ export function SearchField({
   placeholder: string;
 }) {
   const { palette, styles } = useThemedStyles(createStyles);
+  const inputRef = useRef<TextInput>(null);
+  const notifyKeyboardAwareFocus = useKeyboardAwareInputFocus();
   return (
     <View style={styles.search}>
       <Ionicons name="search" size={18} color={palette.textMuted} />
       <TextInput
+        ref={inputRef}
         accessibilityLabel={placeholder}
+        onFocus={() => notifyKeyboardAwareFocus(inputRef.current)}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

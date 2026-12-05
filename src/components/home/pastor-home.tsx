@@ -1,4 +1,5 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -183,7 +184,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
         synced={!refreshError}
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -400,7 +401,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {hat === "territory" && data?.thisWeek && (zonal || canSubmit) ? (
         <FieldExtendedFab

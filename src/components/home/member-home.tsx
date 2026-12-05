@@ -2,11 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -173,7 +173,7 @@ export function MemberHome({ user }: { user: AuthUser }) {
         unreadCount={data?.unread ?? 0}
         onNotifications={openNotifications}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -302,7 +302,7 @@ export function MemberHome({ user }: { user: AuthUser }) {
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

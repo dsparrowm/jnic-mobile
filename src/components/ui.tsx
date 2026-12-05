@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { EmptyPanel } from "@/src/components/premium/states";
+import { useKeyboardAwareInputFocus } from "./keyboard-aware-scroll-view";
 
 import {
   layout,
@@ -78,6 +79,8 @@ export function Screen({
   );
 }
 
+export { KeyboardAwareScrollView } from "./keyboard-aware-scroll-view";
+
 export function Overline({
   children,
   light = false,
@@ -103,6 +106,8 @@ export function Field({
 }: TextInputProps & { label: string; tone?: "default" | "onNavy" }) {
   const { palette, styles } = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+  const notifyKeyboardAwareFocus = useKeyboardAwareInputFocus();
   const onNavy = tone === "onNavy";
   return (
     <View style={styles.field}>
@@ -112,6 +117,7 @@ export function Field({
         </Text>
       ) : null}
       <TextInput
+        ref={inputRef}
         placeholderTextColor={
           onNavy ? palette.textOnNavyMuted : palette.textMuted
         }
@@ -126,6 +132,7 @@ export function Field({
         ]}
         onFocus={(event) => {
           setFocused(true);
+          notifyKeyboardAwareFocus(inputRef.current);
           onFocus?.(event);
         }}
         onBlur={(event) => {
