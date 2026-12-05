@@ -64,7 +64,7 @@ function cadenceLabel(t: MyReportTemplate): string {
       : t.dueDay
         ? `${t.dueDay}th monthly`
         : t.cadence.toLowerCase();
-  return `${t.code} · ${due}`;
+  return due;
 }
 
 function ManageRow({
@@ -192,14 +192,14 @@ export function MemberHome({ user }: { user: AuthUser }) {
         <View style={[styles.body, { paddingBottom: 40 + insets.bottom }]}>
           <RollupCorridorCard
             title="Directorate Reporting Ladder"
-            pillLabel="D1 → D4 Cycle"
+            pillLabel="Unit → directorate"
             fillPercent={62}
             onPressStop={openDuties}
             stops={[
-              { label: "D1 Unit", stat: "Mon 12:00", state: "done", code: "D1" },
-              { label: "D2 Mo.", stat: "3rd", state: "done", code: "D2" },
-              { label: "D3 Desk", stat: "5th", state: "done", code: "D3" },
-              { label: "D4 Dir.", stat: "7th", state: "active", code: "D4" },
+              { label: "Weekly unit", stat: "Mon 12:00", state: "done", code: "1" },
+              { label: "Monthly unit", stat: "3rd", state: "done", code: "2" },
+              { label: "Monthly desk", stat: "5th", state: "done", code: "3" },
+              { label: "Directorate", stat: "7th", state: "active", code: "4" },
             ]}
           />
           {loading && !data ? <HomeSkeleton /> : null}

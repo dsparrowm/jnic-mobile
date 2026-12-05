@@ -34,6 +34,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
+  phone?: string | null;
   role: Role;
   status: string;
   hrPersonnel?: boolean;
@@ -219,7 +220,23 @@ export interface MyReportTemplate {
   dueDay: number | null;
   fields: ReportTemplateField[];
   directorate: { id: string; name: string };
-  scopes: { serviceUnitId?: string; deskId?: string; label: string }[];
+  scopes: {
+    serviceUnitId?: string;
+    deskId?: string;
+    label: string;
+    unitName?: string;
+    branchName?: string;
+    branchAddress?: string | null;
+    stateName?: string;
+  }[];
+}
+
+export interface TemplateReportReviewRecord {
+  id: string;
+  action: "REVIEWED" | "RETURNED" | "RESUBMITTED";
+  note: string | null;
+  createdAt: string;
+  actor: { id: string; name: string; role: string };
 }
 
 export interface TemplateReportRecord {
@@ -229,12 +246,23 @@ export interface TemplateReportRecord {
   status: string;
   data: Record<string, unknown>;
   createdAt: string;
-  template: { code: string; name: string; directorate: { name: string } };
+  template: {
+    code: string;
+    name: string;
+    level?: "UNIT" | "DESK" | "DIRECTORATE" | "COUNCIL";
+    fields?: ReportTemplateField[];
+    directorate: { name: string };
+  };
+  desk?: { id: string; name: string } | null;
   serviceUnit?: {
     unitType: { name: string };
     branch: { name: string };
   } | null;
   submittedBy?: { id: string; name: string; role: string };
+  reviews?: TemplateReportReviewRecord[];
+  actionable?: boolean;
+  reviewerSeat?: "DESK" | "DIRECTORATE" | "RESIDENT" | "SENIOR" | null;
+  canCorrect?: boolean;
 }
 
 export interface PersonnelMoveRecord {
@@ -1080,10 +1108,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  reviewTemplateReport: (reportId: string, note?: string) =>
+  getTemplateReport: (reportId: string) =>
+    request<TemplateReportRecord>(`/report-templates/reports/${reportId}`),
+  reviewTemplateReport: (
+    reportId: string,
+    input: { action: "REVIEW" | "RETURN"; note?: string },
+  ) =>
     request<TemplateReportRecord>(`/report-templates/reports/${reportId}/review`, {
       method: "POST",
-      body: JSON.stringify({ note }),
+      body: JSON.stringify(input),
+    }),
+  resubmitTemplateReport: (reportId: string, data: Record<string, unknown>) =>
+    request<TemplateReportRecord>(`/report-templates/reports/${reportId}/resubmit`, {
+      method: "POST",
+      body: JSON.stringify({ data }),
     }),
   listServiceUnits: (branchId: string) =>
     request<ServiceUnitRecord[]>(

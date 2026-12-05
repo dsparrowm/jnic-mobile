@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -10,6 +10,8 @@ import {
   type TemplateReportRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
+import { friendlyFieldLabel, templateDueLabel, templatePurpose, templateRoute, templateTitle } from "@/src/lib/report-template-labels";
+import { buildTemplatePrefill, hasTemplatePrefill } from "@/src/lib/report-prefill";
 import { Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
@@ -36,15 +38,6 @@ function periodKeyFor(cadence: MyReportTemplate["cadence"]): string {
   return String(y);
 }
 
-function cadenceLabel(t: MyReportTemplate): string {
-  const due =
-    t.cadence === "WEEKLY"
-      ? "Mondays"
-      : t.dueDay
-        ? `${t.dueDay}${t.dueDay === 3 ? "rd" : "th"} monthly`
-        : t.cadence.toLowerCase();
-  return `${t.code} · ${due}`;
-}
 
 export default function DutiesScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
@@ -60,6 +53,7 @@ export default function DutiesScreen() {
   const [submitting, setSubmitting] = useState<MyReportTemplate | null>(null);
   const [scopeIdx, setScopeIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [touchedFields, setTouchedFields] = useState<Record<string, true>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const autoOpened = useRef(false);
@@ -81,15 +75,37 @@ export default function DutiesScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   function openSubmit(t: MyReportTemplate) {
+    const periodKey = periodKeyFor(t.cadence);
     setSubmitting(t);
     setScopeIdx(0);
-    setAnswers({});
+    setTouchedFields({});
+    setAnswers(user ? buildTemplatePrefill(t, t.scopes[0], user, periodKey) : {});
     setFormError(null);
+  }
+
+  function chooseScope(index: number) {
+    setScopeIdx(index);
+    if (!submitting || !user) return;
+    const prefill = buildTemplatePrefill(
+      submitting,
+      submitting.scopes[index],
+      user,
+      periodKeyFor(submitting.cadence),
+    );
+    setAnswers((current) => {
+      const next = { ...current };
+      for (const [key, value] of Object.entries(prefill)) {
+        if (!touchedFields[key]) next[key] = value;
+      }
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -126,15 +142,6 @@ export default function DutiesScreen() {
     }
   }
 
-  async function review(reportId: string) {
-    try {
-      await api.reviewTemplateReport(reportId);
-      await load();
-    } catch {
-      setError("Could not record the review.");
-    }
-  }
-
   if (!user) return null;
 
   return (
@@ -151,6 +158,48 @@ export default function DutiesScreen() {
         >
           {error ? <InlineNotice message={error} /> : null}
 
+          {queue.length > 0 ? (
+            <>
+              <SectionHeader title="Needs my review" meta={`${queue.length} waiting`} />
+              {queue.map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Review ${templateTitle(r.template)}`}
+                  onPress={() => router.push(`/directorate-report/${r.id}` as never)}
+                  style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
+                >
+                  <SurfaceCard style={styles.card}>
+                    <View style={styles.cardTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cardTitle}>
+                          {templateTitle(r.template)}
+                        </Text>
+                        <Text style={styles.cardMeta}>
+                          {r.template.directorate.name} · {r.periodKey}
+                          {templateRoute(r.template) ? ` · ${templateRoute(r.template)}` : ""}
+                          {r.serviceUnit
+                            ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
+                            : r.desk
+                              ? ` · ${r.desk.name}`
+                              : ""}
+                        </Text>
+                        <Text style={styles.scope}>
+                          Submitted by {r.submittedBy?.name ?? "directorate member"}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+                    </View>
+                    <View style={styles.reviewCta}>
+                      <Text style={styles.reviewCtaText}>Review report</Text>
+                      <Ionicons name="arrow-forward" size={15} color={palette.goldText} />
+                    </View>
+                  </SurfaceCard>
+                </Pressable>
+              ))}
+            </>
+          ) : null}
+
           <SectionHeader title="Due from me" />
           {templates.length === 0 ? (
             <EmptyPanel
@@ -164,8 +213,8 @@ export default function DutiesScreen() {
               }
               body={
                 user.directorate
-                  ? "This seat has no reports due right now. Unit coordinators file D1/D2, desk heads file D3, and directors file D4–D6."
-                  : "D1–D6 reports appear here once HQ seats you in a directorate — as a unit coordinator, desk head or director. Your territorial (branch/zone/state) reports stay on the Weekly tab."
+                  ? "This seat has no reports due right now. Unit coordinators file service-unit reports, desk heads file desk reports, and directors file directorate, council and annual reports."
+                  : "Your service-unit, desk, directorate, council and annual reports will appear here once HQ seats you in a directorate. Your territorial (branch/zone/state) reports stay on the Weekly tab."
               }
             />
           ) : (
@@ -173,9 +222,12 @@ export default function DutiesScreen() {
               <SurfaceCard key={t.id} style={styles.card}>
                 <View style={styles.cardTop}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{t.name}</Text>
+                    <Text style={styles.cardTitle}>{templateTitle(t)}</Text>
                     <Text style={styles.cardMeta}>
-                      {t.directorate.name} · {cadenceLabel(t)}
+                      {t.directorate.name}{templateRoute(t) ? ` · ${templateRoute(t)}` : ""}
+                    </Text>
+                    <Text style={styles.dueText}>
+                      {templateDueLabel(t)}{templatePurpose(t) ? ` · ${templatePurpose(t)}` : ""}
                     </Text>
                   </View>
                   <PrimaryButton
@@ -192,48 +244,34 @@ export default function DutiesScreen() {
             ))
           )}
 
-          {queue.length > 0 ? (
-            <>
-              <SectionHeader title="Awaiting my review" />
-              {queue.map((r) => (
-                <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {r.template.code} — {r.template.name}
-                  </Text>
-                  <Text style={styles.cardMeta}>
-                    {r.template.directorate.name} · {r.periodKey}
-                    {r.serviceUnit
-                      ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
-                      : ""}
-                    {r.submittedBy ? ` · by ${r.submittedBy.name}` : ""}
-                  </Text>
-                  {Object.entries(r.data ?? {}).map(([k, v]) => (
-                    <Text key={k} style={styles.dataRow}>
-                      <Text style={styles.dataKey}>{k.replace(/_/g, " ")}:</Text>{" "}
-                      {String(v)}
-                    </Text>
-                  ))}
-                  <PrimaryButton
-                    label="Mark reviewed"
-                    onPress={() => void review(r.id)}
-                  />
-                </SurfaceCard>
-              ))}
-            </>
-          ) : null}
-
           {mine.length > 0 ? (
             <>
               <SectionHeader title="My submissions" />
               {mine.map((r) => (
-                <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {r.template.code} — {r.periodKey}
-                  </Text>
-                  <Text style={styles.cardMeta}>
-                    {r.template.directorate.name} · {r.status.replace(/_/g, " ")}
-                  </Text>
-                </SurfaceCard>
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${templateTitle(r.template)} submission`}
+                  onPress={() => router.push(`/directorate-report/${r.id}` as never)}
+                  style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
+                >
+                  <SurfaceCard style={styles.card}>
+                    <View style={styles.cardTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cardTitle}>
+                          {templateTitle(r.template)} — {r.periodKey}
+                        </Text>
+                        <Text style={styles.cardMeta}>
+                          {r.template.directorate.name} · {r.status.replace(/_/g, " ").toLowerCase()}
+                        </Text>
+                        {r.status === "RETURNED" ? (
+                          <Text style={styles.returnedText}>Correction requested — tap to fix and resubmit</Text>
+                        ) : null}
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+                    </View>
+                  </SurfaceCard>
+                </Pressable>
               ))}
             </>
           ) : null}
@@ -248,18 +286,23 @@ export default function DutiesScreen() {
         {submitting ? (
           <View>
             <SheetHeader
-              title={submitting.name}
+              title={templateTitle(submitting)}
               subtitle={`${submitting.directorate.name} · ${periodKeyFor(
                 submitting.cadence,
-              )}`}
+              )}${templateRoute(submitting) ? ` · ${templateRoute(submitting)}` : ""}`}
               onClose={() => setSubmitting(null)}
             />
+            {hasTemplatePrefill(submitting) ? (
+              <Text style={styles.prefillHint}>
+                Identity, scope and period details are prefilled — edit them only if something is wrong.
+              </Text>
+            ) : null}
             {submitting.scopes.length > 1 ? (
               <View style={styles.scopePicker}>
                 {submitting.scopes.map((s, i) => (
                   <Pressable
                     key={s.label}
-                    onPress={() => setScopeIdx(i)}
+                    onPress={() => chooseScope(i)}
                     style={[
                       styles.scopeChip,
                       i === scopeIdx && styles.scopeChipActive,
@@ -280,11 +323,12 @@ export default function DutiesScreen() {
             {submitting.fields.map((f) => (
               <Field
                 key={f.key}
-                label={f.label}
+                label={friendlyFieldLabel(f.label)}
                 value={answers[f.key] ?? ""}
-                onChangeText={(text: string) =>
-                  setAnswers((a) => ({ ...a, [f.key]: text }))
-                }
+                onChangeText={(text: string) => {
+                  setTouchedFields((current) => ({ ...current, [f.key]: true }));
+                  setAnswers((a) => ({ ...a, [f.key]: text }));
+                }}
                 keyboardType={f.type === "number" ? "numeric" : "default"}
                 multiline={f.type === "textarea"}
               />
@@ -307,6 +351,21 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bgBase },
   content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { padding: spacing.md, gap: spacing.xs },
+  pressCard: { borderRadius: radius.lg },
+  pressed: { opacity: 0.86 },
+  reviewCta: {
+    marginTop: spacing.xs,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: palette.goldSoft,
+  },
+  reviewCtaText: { ...typography.caption, color: palette.goldText, fontFamily: fonts.semibold },
+  returnedText: { ...typography.caption, color: palette.warning, fontFamily: fonts.medium },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   cardTitle: {
     fontFamily: fonts.semibold,
@@ -314,9 +373,16 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
     color: palette.textPrimary,
   },
   cardMeta: { ...typography.caption, color: palette.textMuted },
+  dueText: { ...typography.caption, color: palette.goldText, marginTop: 3, lineHeight: 17 },
   scope: { ...typography.caption, color: palette.textMuted },
   dataRow: { ...typography.body, color: palette.textPrimary },
   dataKey: { fontFamily: fonts.medium, textTransform: "capitalize" },
+  prefillHint: {
+    ...typography.caption,
+    color: palette.goldText,
+    lineHeight: 17,
+    marginBottom: spacing.sm,
+  },
   scopePicker: {
     flexDirection: "row",
     flexWrap: "wrap",

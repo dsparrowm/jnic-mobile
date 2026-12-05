@@ -37,6 +37,7 @@ import {
   isZonalPastor,
 } from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
+import { templateRoute, templateTitle } from "@/src/lib/report-template-labels";
 import { PrimaryButton } from "@/src/components/ui";
 import { StatusPill } from "@/src/components/premium/controls";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
@@ -367,7 +368,7 @@ export default function WeeklyIndexScreen() {
                 { id: "territory", label: "Territory (Weekly)" },
                 {
                   id: "directorate",
-                  label: `${compactDirectorateLabel(directorateLabel)} (D1–D6)`,
+                  label: `${compactDirectorateLabel(directorateLabel)} reports`,
                 },
               ]}
               value={reportLine}
@@ -391,7 +392,7 @@ export default function WeeklyIndexScreen() {
                 <EmptyPanel
                   icon="clipboard-outline"
                   title="No directorate report due"
-                  body="D1–D6 filings for your unit, desk and directorate seats will appear here when they are due."
+                  body="Service-unit, desk, directorate, council and annual filings will appear here when they are due."
                 />
               ) : null}
               {directorateTemplates?.slice(0, 4).map((template) => (
@@ -406,12 +407,14 @@ export default function WeeklyIndexScreen() {
                     }
                   >
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.kicker}>{template.name}</Text>
+                      <Text style={styles.kicker}>
+                        {templateRoute(template) ?? template.directorate.name}
+                      </Text>
                       <Text style={styles.cardTitle}>
-                        File {template.code} · {template.directorate.name}
+                        {templateTitle(template)}
                       </Text>
                       <Text style={styles.captionLine}>
-                        {templateDueLabel(template)} · Tap to open the report form
+                        {template.directorate.name} · {templateDueLabel(template)} · Tap to open the report form
                       </Text>
                     </View>
                     <Ionicons
@@ -624,7 +627,7 @@ export default function WeeklyIndexScreen() {
                   <Text style={styles.kicker}>Directorate line</Text>
                   <Text style={styles.cardTitle}>Directorate duties</Text>
                   <Text style={styles.captionLine}>
-                    D1–D6 reports for your unit, desk and directorate seats.
+                    Service-unit, desk, directorate, council and annual reports for your seats.
                   </Text>
                 </View>
                 <Ionicons
@@ -648,7 +651,7 @@ export default function WeeklyIndexScreen() {
             <EmptyPanel
               icon="document-text-outline"
               title="All your filings live in Directorate duties"
-              body="D1 weekly reports and the monthly D-forms are filed from the card above — there is no territorial line on a member account."
+              body="Weekly service-unit reports and monthly desk/directorate reports are filed from the card above — there is no territorial line on a member account."
             />
           ) : null}
 

@@ -43,6 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: me.id,
         email: me.email,
         name: me.name,
+        phone: me.phone,
         role: me.role,
         status: me.status,
         hrPersonnel: me.hrPersonnel,
