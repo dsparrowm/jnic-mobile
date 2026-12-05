@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SurfaceCard } from "@/src/components/premium/screen";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 export function ProfileSection({
   title,
@@ -11,9 +12,11 @@ export function ProfileSection({
   title: string;
   children: ReactNode;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>{title}</Text>
+      <Text style={[styles.label, { color: palette.textMuted }]}>{title}</Text>
       <SurfaceCard style={styles.card}>{children}</SurfaceCard>
     </View>
   );
@@ -28,10 +31,18 @@ export function ProfileInfoRow({
   value: string;
   last?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
-    <View style={[styles.infoRow, last && styles.lastRow]}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View
+      style={[
+        styles.infoRow,
+        { borderBottomColor: palette.borderSubtle },
+        last && styles.lastRow,
+      ]}
+    >
+      <Text style={[styles.infoLabel, { color: palette.textMuted }]}>{label}</Text>
+      <Text style={[styles.infoValue, { color: palette.textPrimary }]}>{value}</Text>
     </View>
   );
 }
@@ -47,33 +58,42 @@ export function ProfileLinkRow({
   destructive?: boolean;
   last?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
         styles.linkRow,
+        { borderBottomColor: palette.borderSubtle },
         last && styles.lastRow,
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.linkLabel, destructive && styles.destructive]}>
+      <Text
+        style={[
+          styles.linkLabel,
+          { color: palette.textPrimary },
+          destructive && { color: palette.error },
+        ]}
+      >
         {label}
       </Text>
       {!destructive ? (
-        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+        <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
       ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
   label: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   card: {
     padding: 0,
@@ -83,16 +103,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
     gap: 2,
   },
   infoLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   infoValue: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   linkRow: {
     minHeight: 48,
@@ -101,15 +121,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   linkLabel: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
   },
   destructive: {
-    color: colors.error,
+    color: palette.error,
   },
   pressed: {
     opacity: 0.85,

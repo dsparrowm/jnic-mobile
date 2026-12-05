@@ -1,12 +1,18 @@
 import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
+import {
+  canAccessPeople,
+  canAccessSummaries,
+  isAdmin,
+  isLeadPastor,
+} from "@/src/lib/auth";
 import { useAuth } from "@/src/lib/session";
 import { HqTabBar } from "@/src/components/hq-tab-bar";
-import { colors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/theme/theme-context";
 
 export default function TabsLayout() {
   const { user, loading } = useAuth();
+  const { palette } = useTheme();
 
   if (loading) {
     return (
@@ -15,10 +21,10 @@ export default function TabsLayout() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.bgBase,
+          backgroundColor: palette.bgBase,
         }}
       >
-        <ActivityIndicator color={colors.goldText} />
+        <ActivityIndicator color={palette.goldText} />
       </View>
     );
   }
@@ -29,27 +35,28 @@ export default function TabsLayout() {
 
   const admin = isAdmin(user);
   const leadPastor = isLeadPastor(user);
-  const hq = isHqUser(user);
-  const hrPersonnel = user.hrPersonnel === true;
+  const people = canAccessPeople(user);
+  const summaries = canAccessSummaries(user);
+  const libraryInDock = !admin && !leadPastor && !(people && summaries);
 
-  // Pastors: Home · Reports · Library · Profile
-  // HQ keeps ops tabs; Library is pastor-facing HQ content
-  // Seated HR personnel get the people desk regardless of role
-  const allowed = hq
-    ? [
-        "index",
-        "weekly",
-        ...(admin ? ["pastors", "org"] : []),
-        ...(leadPastor ? ["approvals", "summaries"] : []),
-        "profile",
-      ]
-    : [
-        "index",
-        "weekly",
-        ...(hrPersonnel ? ["pastors"] : []),
-        "library",
-        "profile",
-      ];
+  // Least-privilege tab model:
+  // · pastors/members: Home, Reports, Library, Profile
+  // · personnel officers additionally get People
+  // · B4 territorial pastors additionally get Monthly summaries
+  // · Admin gets People + Org instead of Library
+  // · Senior/Resident Pastor gets Approvals + Monthly summaries
+  // Dock stays within five destinations; Library remains in Profile when
+  // a dual-duty personnel/territory pastor needs both People and Monthly.
+  const allowed = [
+    "index",
+    "weekly",
+    ...(people ? ["pastors"] : []),
+    ...(admin ? ["org"] : []),
+    ...(leadPastor ? ["approvals"] : []),
+    ...(summaries ? ["summaries"] : []),
+    ...(libraryInDock ? ["library"] : []),
+    "profile",
+  ];
 
   return (
     <Tabs
@@ -61,13 +68,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="weekly" options={{ title: "Reports" }} />
       <Tabs.Screen
         name="library"
-        options={{ title: "Library", href: hq ? null : "/library" }}
+        options={{ title: "Library", href: libraryInDock ? "/library" : null }}
       />
       <Tabs.Screen
         name="pastors"
         options={{
           title: "People",
-          href: admin || hrPersonnel ? "/pastors" : null,
+          href: people ? "/pastors" : null,
         }}
       />
       <Tabs.Screen
@@ -80,7 +87,7 @@ export default function TabsLayout() {
       />
       <Tabs.Screen
         name="summaries"
-        options={{ title: "Summaries", href: leadPastor ? "/summaries" : null }}
+        options={{ title: "Monthly", href: summaries ? "/summaries" : null }}
       />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
     </Tabs>

@@ -2,11 +2,11 @@ import { useCallback, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -28,8 +28,8 @@ import { RecentActivity } from "@/src/components/home/recent-activity";
 import { EmptyPanel } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { StatusPill } from "@/src/components/premium/controls";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, fonts, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+import { fonts, layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 const OFFICE_LABELS: Record<string, string> = {
   DIRECTOR: "Director",
@@ -78,10 +78,11 @@ function ManageRow({
   detail: string;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable style={styles.manageRow} onPress={onPress}>
       <View style={styles.manageIcon}>
-        <Ionicons name={icon} size={18} color={colors.goldText} />
+        <Ionicons name={icon} size={18} color={palette.goldText} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.manageTitle}>{title}</Text>
@@ -89,7 +90,7 @@ function ManageRow({
           {detail}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={16} color={palette.textMuted} />
     </Pressable>
   );
 }
@@ -102,9 +103,10 @@ type MemberData = {
 };
 
 export function MemberHome({ user }: { user: AuthUser }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { palette } = useTheme();
+
   const [data, setData] = useState<MemberData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -168,10 +170,11 @@ export function MemberHome({ user }: { user: AuthUser }) {
         title={user.name}
         subtitle={directorate?.directorateName ?? "Directorate Workspace"}
         crest="DR"
+        avatarUrl={user.profilePicUrl}
         unreadCount={data?.unread ?? 0}
         onNotifications={openNotifications}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -236,7 +239,7 @@ export function MemberHome({ user }: { user: AuthUser }) {
                         <Ionicons
                           name="chevron-forward"
                           size={18}
-                          color={colors.textMuted}
+                          color={palette.textMuted}
                         />
                       ) : null}
                     </Pressable>
@@ -300,13 +303,13 @@ export function MemberHome({ user }: { user: AuthUser }) {
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   flex: { flex: 1 },
   body: {
     paddingHorizontal: layout.screenPad,
@@ -322,15 +325,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 1.1,
     textTransform: "uppercase",
-    color: colors.goldText,
+    color: palette.goldText,
   },
   cardTitle: {
     ...typography.body,
     fontFamily: fonts.display,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     marginTop: 2,
   },
-  captionLine: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
+  captionLine: { ...typography.caption, color: palette.textMuted, marginTop: 4 },
   manageRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -341,20 +344,20 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.md,
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
   },
   manageTitle: {
     ...typography.body,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  manageDetail: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
+  manageDetail: { ...typography.caption, color: palette.textMuted, marginTop: 1 },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
+    backgroundColor: palette.border,
     marginLeft: 36 + spacing.sm,
   },
-  errorText: { ...typography.body, color: colors.error, textAlign: "center" },
+  errorText: { ...typography.body, color: palette.error, textAlign: "center" },
 });

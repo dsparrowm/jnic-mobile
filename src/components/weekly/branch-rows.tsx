@@ -7,10 +7,13 @@ import {
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { formatCount, formatMoney } from "@/src/lib/format";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 import { submissionLabel, submissionTone } from "./status";
 
 export function CountSummary({ summary }: { summary: ReportCountSummary }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.counts}>
       <Count label="Branches" value={summary.total} />
@@ -22,6 +25,7 @@ export function CountSummary({ summary }: { summary: ReportCountSummary }) {
 }
 
 function Count({ label, value }: { label: string; value: number }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.count}>
       <Text style={styles.countValue}>{value}</Text>
@@ -37,6 +41,7 @@ export function BranchRows({
   branches: ZoneReportBranchRow[];
   onOpenReport: (reportId: string) => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.list}>
       {sortBranchesForReview(branches).map((row) => {
@@ -83,6 +88,7 @@ export function BranchRows({
 }
 
 export function SummaryStrip({ summary }: { summary: ReportCountSummary }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <SurfaceCard style={styles.strip}>
       <CountSummary summary={summary} />
@@ -90,7 +96,7 @@ export function SummaryStrip({ summary }: { summary: ReportCountSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   counts: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -101,11 +107,11 @@ const styles = StyleSheet.create({
   },
   countValue: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   countLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   strip: {
@@ -113,7 +119,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   list: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: 16,
     overflow: "hidden",
   },
@@ -124,7 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
     gap: spacing.sm,
   },
   rowCopy: {
@@ -133,11 +139,11 @@ const styles = StyleSheet.create({
   },
   branch: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   meta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   pressed: {

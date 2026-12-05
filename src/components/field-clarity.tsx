@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/src/theme/theme-context";
 import { fonts, radius, shadow } from "@/src/theme/tokens";
@@ -11,6 +11,7 @@ export function FieldTopBar({
   title,
   subtitle,
   crest,
+  avatarUrl,
   tone = "navy",
   onBack,
   unreadCount = 0,
@@ -21,6 +22,7 @@ export function FieldTopBar({
   title: string;
   subtitle?: string;
   crest?: string;
+  avatarUrl?: string | null;
   tone?: "navy" | "surface";
   onBack?: () => void;
   unreadCount?: number;
@@ -66,9 +68,13 @@ export function FieldTopBar({
               color={isSurface ? palette.textPrimary : palette.textOnNavy}
             />
           </Pressable>
-        ) : crest ? (
+        ) : crest || avatarUrl ? (
           <View style={styles.brandCrest}>
-            <Text style={styles.brandCrestText}>{crest}</Text>
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.brandCrestImage} />
+            ) : (
+              <Text style={styles.brandCrestText}>{crest}</Text>
+            )}
           </View>
         ) : null}
 
@@ -557,6 +563,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(212, 168, 79, 0.36)",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  brandCrestImage: {
+    width: "100%",
+    height: "100%",
   },
   brandCrestText: {
     color: "#E5C172",

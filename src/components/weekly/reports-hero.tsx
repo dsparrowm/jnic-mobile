@@ -24,6 +24,7 @@ export function ReportsHero({
       title={title}
       subtitle={[subtitle, meta].filter(Boolean).join(" · ") || undefined}
       crest={crest}
+      avatarUrl={user?.profilePicUrl}
       onNotifications={() => router.push("/notifications" as never)}
     />
   );

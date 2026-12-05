@@ -4,7 +4,8 @@ import { formatRole } from "@/src/lib/format";
 import type { AuthUser } from "@/src/lib/api";
 import { Avatar } from "@/src/components/ui";
 import { StatusPill } from "@/src/components/premium/controls";
-import { colors, layout, radius, spacing, typography } from "@/src/theme/tokens";
+import { layout, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
 
 export function ProfileHero({
   user,
@@ -23,8 +24,19 @@ export function ProfileHero({
   uploading?: boolean;
   onPhotoPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
+
   return (
-    <View style={[styles.hero, { paddingTop: topInset + spacing.md }]}>
+    <View
+      style={[
+        styles.hero,
+        {
+          paddingTop: topInset + spacing.md,
+          backgroundColor: palette.bgBase,
+          borderBottomColor: palette.borderSubtle,
+        },
+      ]}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Change profile photo"
@@ -37,24 +49,29 @@ export function ProfileHero({
           imageUri={imageUri ?? user?.profilePicUrl}
           size={80}
         />
-        <View style={styles.cameraBadge}>
+        <View
+          style={[
+            styles.cameraBadge,
+            { backgroundColor: palette.gold, borderColor: palette.bgBase },
+          ]}
+        >
           {uploading ? (
-            <ActivityIndicator size="small" color={colors.navy} />
+            <ActivityIndicator size="small" color={palette.goldForeground} />
           ) : (
-            <Ionicons name="camera" size={14} color={colors.navy} />
+            <Ionicons name="camera" size={14} color={palette.goldForeground} />
           )}
         </View>
       </Pressable>
 
-      <Text style={styles.name} numberOfLines={2}>
+      <Text style={[styles.name, { color: palette.textPrimary }]} numberOfLines={2}>
         {user?.name ?? "Pastor"}
       </Text>
       <StatusPill label={formatRole(user?.role)} tone="warning" />
-      <Text style={styles.title} numberOfLines={1}>
+      <Text style={[styles.title, { color: palette.textPrimary }]} numberOfLines={1}>
         {title}
       </Text>
       {meta ? (
-        <Text style={styles.meta} numberOfLines={2}>
+        <Text style={[styles.meta, { color: palette.textMuted }]} numberOfLines={2}>
           {meta}
         </Text>
       ) : null}
@@ -62,15 +79,15 @@ export function ProfileHero({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   hero: {
     alignItems: "center",
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.lg,
     gap: spacing.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   avatarWrap: {
     marginBottom: spacing.sm,
@@ -82,27 +99,27 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: radius.full,
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.bgBase,
+    borderColor: palette.bgBase,
   },
   name: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     textAlign: "center",
   },
   title: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     fontWeight: "600",
     marginTop: spacing.xs,
     textAlign: "center",
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
   pressed: {

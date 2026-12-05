@@ -1,7 +1,8 @@
-import { Stack, useRouter, useSegments } from "expo-router";
+import { Redirect, Stack, usePathname, useRootNavigationState, useRouter, useSegments} from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useURL } from "expo-linking";
 import { useEffect } from "react";
-import { ActivityIndicator, Platform, View } from "react-native";
+import { ActivityIndicator, Image, Platform, View } from "react-native";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import {
@@ -17,7 +18,7 @@ import {
 import { AuthProvider, useAuth } from "@/src/lib/session";
 import { AppAlertHost } from "@/src/components/premium/app-alert";
 import { ThemeProvider, useTheme } from "@/src/theme/theme-context";
-import { colors } from "@/src/theme/tokens";
+import { canAccessRoute } from "@/src/lib/auth";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -55,31 +56,61 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const pathname = usePathname();
+  const incomingUrl = useURL();
+  const { palette } = useTheme();
+  const navigationState = useRootNavigationState();
+  const navigationReady = Boolean(navigationState?.key);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || !navigationReady) return;
     const inAuthGroup = segments[0] === "login";
-    if (!user && !inAuthGroup) {
+    const inOnboarding =
+      segments[0] === "onboard" ||
+      pathname.startsWith("/onboard/") ||
+      Boolean(incomingUrl?.includes("/onboard/"));
+    if (!user && !inAuthGroup && !inOnboarding) {
       router.replace("/login");
     } else if (user && inAuthGroup) {
       router.replace("/");
     }
-  }, [user, loading, segments, router]);
+  }, [user, loading, navigationReady, segments, pathname, incomingUrl, router]);
 
-  if (loading) {
+  if (loading || !navigationReady) {
     return (
       <View
         style={{
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: colors.navy,
+          backgroundColor: palette.brandBoot,
         }}
       >
         <StatusBar style="light" />
-        <ActivityIndicator color={colors.gold} size="large" />
+        <Image
+          source={require("../assets/images/splash-icon.png")}
+          accessibilityLabel="Jubilee Nation Leadership and Operations"
+          resizeMode="contain"
+          style={{ width: 250, height: 200 }}
+        />
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            right: 0,
+            bottom: 136,
+            left: 0,
+            alignItems: "center",
+          }}
+        >
+          <ActivityIndicator color={palette.gold} size="small" />
+        </View>
       </View>
     );
+  }
+
+  if (user && !canAccessRoute(user, pathname)) {
+    return <Redirect href="/" />;
   }
 
   return <>{children}</>;

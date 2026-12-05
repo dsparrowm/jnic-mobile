@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -14,14 +14,17 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { EmptyPanel } from "@/src/components/premium/states";
+import { useKeyboardAwareInputFocus } from "./keyboard-aware-scroll-view";
 
 import {
-  colors,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function lightHaptic() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
@@ -38,6 +41,7 @@ export function ScreenTitle({
   subtitle?: string;
   right?: React.ReactNode;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screenTitle, { paddingTop: insets.top + 6 }]}>
@@ -61,6 +65,7 @@ export function Screen({
   style?: ViewStyle;
   padded?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View
       style={[
@@ -74,6 +79,8 @@ export function Screen({
   );
 }
 
+export { KeyboardAwareScrollView } from "./keyboard-aware-scroll-view";
+
 export function Overline({
   children,
   light = false,
@@ -81,8 +88,9 @@ export function Overline({
   children: string;
   light?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
-    <Text style={[styles.overline, light && { color: colors.textOnNavyMuted }]}>
+    <Text style={[styles.overline, light && { color: palette.textOnNavyMuted }]}>
       {children}
     </Text>
   );
@@ -96,7 +104,10 @@ export function Field({
   tone = "default",
   ...props
 }: TextInputProps & { label: string; tone?: "default" | "onNavy" }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+  const notifyKeyboardAwareFocus = useKeyboardAwareInputFocus();
   const onNavy = tone === "onNavy";
   return (
     <View style={styles.field}>
@@ -106,8 +117,9 @@ export function Field({
         </Text>
       ) : null}
       <TextInput
+        ref={inputRef}
         placeholderTextColor={
-          onNavy ? colors.textOnNavyMuted : colors.textMuted
+          onNavy ? palette.textOnNavyMuted : palette.textMuted
         }
         style={[
           styles.fieldInput,
@@ -120,6 +132,7 @@ export function Field({
         ]}
         onFocus={(event) => {
           setFocused(true);
+          notifyKeyboardAwareFocus(inputRef.current);
           onFocus?.(event);
         }}
         onBlur={(event) => {
@@ -146,13 +159,14 @@ export function PrimaryButton({
   disabled?: boolean;
   tone?: "gold" | "navy" | "danger";
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const bg =
     tone === "navy"
-      ? colors.navyMuted
+      ? palette.navyMuted
       : tone === "danger"
-        ? colors.error
-        : colors.gold;
-  const fg = tone === "gold" ? colors.goldForeground : colors.textOnNavy;
+        ? palette.error
+        : palette.gold;
+  const fg = tone === "gold" ? palette.goldForeground : palette.textOnNavy;
   return (
     <Pressable
       accessibilityRole="button"
@@ -192,6 +206,7 @@ export function GhostButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -204,7 +219,7 @@ export function GhostButton({
       disabled={disabled}
       style={({ pressed }) => [
         styles.ghostBtn,
-        pressed && { backgroundColor: colors.bgSubtle },
+        pressed && { backgroundColor: palette.bgSubtle },
       ]}
     >
       <Text style={styles.ghostBtnText}>{label}</Text>
@@ -221,6 +236,7 @@ export function Chip({
   active?: boolean;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -247,6 +263,7 @@ export function ChipRow({
   /** Wrap chips onto multiple rows — use for small, bounded sets so every option is visible. */
   wrap?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   if (wrap) {
     return <View style={styles.chipRowWrap}>{children}</View>;
   }
@@ -279,6 +296,7 @@ export function ListRow({
   first?: boolean;
   last?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -289,7 +307,7 @@ export function ListRow({
         first && styles.listRowFirst,
         last && styles.listRowLast,
         !last && styles.listRowDivider,
-        pressed && onPress && { backgroundColor: colors.bgSubtle },
+        pressed && onPress && { backgroundColor: palette.bgSubtle },
       ]}
     >
       <View style={styles.listRowBody}>
@@ -313,10 +331,12 @@ export function ListRow({
 }
 
 export function Group({ children }: { children: React.ReactNode }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return <View style={styles.group}>{children}</View>;
 }
 
 export function EmptyState({ title, body }: { title: string; body?: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return <EmptyPanel title={title} body={body} />;
 }
 
@@ -329,6 +349,7 @@ export function Avatar({
   imageUri?: string | null;
   size?: number;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const initials =
     name
       ?.split(" ")
@@ -364,13 +385,14 @@ export function Avatar({
 }
 
 export function StatusDot({ color }: { color: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return <View style={[styles.statusDot, { backgroundColor: color }]} />;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   screenTitle: {
     flexDirection: "row",
@@ -380,29 +402,29 @@ const styles = StyleSheet.create({
   },
   screenTitleText: {
     ...typography.title1,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   screenTitleSub: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   overline: {
     ...typography.overline,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   field: {
     marginBottom: spacing.md,
   },
   fieldLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginBottom: spacing.sm,
   },
   fieldInput: {
     ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.bgSubtle,
+    color: palette.textPrimary,
+    backgroundColor: palette.bgSubtle,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
@@ -410,20 +432,20 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   fieldInputFocused: {
-    backgroundColor: colors.bgSurface,
-    borderColor: colors.gold,
+    backgroundColor: palette.bgSurface,
+    borderColor: palette.gold,
   },
   fieldLabelOnNavy: {
-    color: colors.textOnNavyMuted,
+    color: palette.textOnNavyMuted,
   },
   fieldInputOnNavy: {
-    color: colors.textOnNavy,
-    backgroundColor: colors.navyMuted,
-    borderColor: colors.goldBorder,
+    color: palette.textOnNavy,
+    backgroundColor: palette.navyMuted,
+    borderColor: palette.goldBorder,
   },
   fieldInputOnNavyFocused: {
-    backgroundColor: colors.navyMuted,
-    borderColor: colors.gold,
+    backgroundColor: palette.navyMuted,
+    borderColor: palette.gold,
   },
   primaryBtn: {
     borderRadius: radius.md,
@@ -444,7 +466,7 @@ const styles = StyleSheet.create({
   },
   ghostBtnText: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   chipScroll: {
     flexGrow: 0,
@@ -470,26 +492,26 @@ const styles = StyleSheet.create({
     minHeight: 44,
     justifyContent: "center",
     borderRadius: radius.full,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     flexGrow: 0,
     alignSelf: "center",
   },
   chipActive: {
-    backgroundColor: colors.gold,
-    borderColor: colors.gold,
+    backgroundColor: palette.gold,
+    borderColor: palette.gold,
   },
   chipText: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   chipTextActive: {
-    color: colors.goldForeground,
+    color: palette.goldForeground,
   },
   group: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     overflow: "hidden",
   },
@@ -499,7 +521,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
   },
   listRowFirst: {
     borderTopLeftRadius: radius.lg,
@@ -511,7 +533,7 @@ const styles = StyleSheet.create({
   },
   listRowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   listRowBody: {
     flex: 1,
@@ -519,16 +541,16 @@ const styles = StyleSheet.create({
   },
   listRowTitle: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   listRowSubtitle: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   listRowMeta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 4,
   },
   empty: {
@@ -538,23 +560,23 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     textAlign: "center",
   },
   emptyBody: {
     ...typography.callout,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
     marginTop: spacing.sm,
   },
   avatar: {
-    backgroundColor: colors.navyMuted,
+    backgroundColor: palette.navyMuted,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   avatarText: {
-    color: colors.gold,
+    color: palette.gold,
     fontWeight: "700",
   },
   statusDot: {

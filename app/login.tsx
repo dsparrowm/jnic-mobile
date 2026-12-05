@@ -4,20 +4,23 @@ import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ApiError } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
 import { Field, PrimaryButton } from "@/src/components/ui";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export default function LoginScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { signIn } = useAuth();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -110,7 +113,7 @@ export default function LoginScreen() {
       <View style={styles.orbMid} />
       <View style={styles.orbGold} />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -200,15 +203,15 @@ export default function LoginScreen() {
           </View>
         </View>
         <View style={{ height: keyboardOverlap }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.navyDeep,
+    backgroundColor: palette.navyDeep,
   },
   flex: { flex: 1 },
   scroll: {
@@ -226,7 +229,7 @@ const styles = StyleSheet.create({
     width: 220,
     height: 220,
     borderRadius: 110,
-    backgroundColor: colors.goldGlow,
+    backgroundColor: palette.goldGlow,
   },
   orbMid: {
     position: "absolute",
@@ -235,7 +238,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: colors.navyGlow,
+    backgroundColor: palette.navyGlow,
   },
   orbGold: {
     position: "absolute",
@@ -244,7 +247,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: colors.whiteGlow,
+    backgroundColor: palette.whiteGlow,
   },
   brandBlock: {
     marginBottom: spacing.xl,
@@ -256,7 +259,7 @@ const styles = StyleSheet.create({
   },
   brand: {
     ...typography.display,
-    color: colors.textOnNavy,
+    color: palette.textOnNavy,
   },
   form: {
     width: "100%",
@@ -269,16 +272,16 @@ const styles = StyleSheet.create({
   },
   passwordLabel: {
     ...typography.caption,
-    color: colors.textOnNavyMuted,
+    color: palette.textOnNavyMuted,
   },
   showPasswordText: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.gold,
+    color: palette.gold,
   },
   error: {
     ...typography.footnote,
-    color: colors.errorOnNavy,
+    color: palette.errorOnNavy,
     marginBottom: spacing.md,
   },
 });

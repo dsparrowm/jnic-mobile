@@ -1,14 +1,19 @@
+import { useEffect, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius, spacing } from "@/src/theme/tokens";
+import { radius, spacing, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+import { KeyboardAwareScrollView } from "../keyboard-aware-scroll-view";
+
 
 /**
  * A real bottom sheet on every platform: dimmed backdrop that taps to dismiss,
@@ -20,15 +25,51 @@ export function BottomSheet({
   visible,
   onClose,
   children,
+  footer,
   scrollable = false,
 }: {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /** Fixed bottom action area; kept visible while a scrollable sheet body moves. */
+  footer?: React.ReactNode;
   /** Wrap the body in a ScrollView for form-style sheets. */
   scrollable?: boolean;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const rootRef = useRef<View>(null);
+  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const showSubscription = Keyboard.addListener("keyboardDidShow", (event) => {
+      requestAnimationFrame(() => {
+        rootRef.current?.measureInWindow((_x, y, _width, height) => {
+          setKeyboardOverlap(
+            Math.max(0, y + height - event.endCoordinates.screenY),
+          );
+        });
+      });
+    });
+    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
+      setKeyboardOverlap(0);
+    });
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [window.height]);
+
+  const keyboardOpen = Platform.OS === "android" && keyboardOverlap > 4;
+  const sheetMaxHeight = keyboardOpen
+    ? Math.max(
+        240,
+        window.height - keyboardOverlap - insets.top - spacing.xl,
+      )
+    : "88%";
+
   return (
     <Modal
       visible={visible}
@@ -37,7 +78,7 @@ export function BottomSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.root}>
+      <View ref={rootRef} style={styles.root}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
@@ -46,26 +87,31 @@ export function BottomSheet({
         />
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.avoiding}
+          style={[
+            styles.avoiding,
+            keyboardOpen ? { paddingBottom: keyboardOverlap } : null,
+          ]}
         >
           <View
             style={[
               styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, spacing.md) },
+              {
+                maxHeight: sheetMaxHeight,
+                paddingBottom: Math.max(insets.bottom, spacing.md),
+              },
             ]}
           >
-            {scrollable ? (
-              <ScrollView
-                style={styles.scroll}
-                contentContainerStyle={styles.scrollContent}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {children}
-              </ScrollView>
-            ) : (
-              <View style={styles.body}>{children}</View>
-            )}
+            <KeyboardAwareScrollView
+              style={styles.scroll}
+              contentContainerStyle={
+                scrollable ? styles.scrollContent : styles.bodyContent
+              }
+              scrollEnabled={scrollable || keyboardOpen}
+              showsVerticalScrollIndicator={false}
+            >
+              {children}
+            </KeyboardAwareScrollView>
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
           </View>
         </KeyboardAvoidingView>
       </View>
@@ -73,7 +119,7 @@ export function BottomSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: "flex-end",
@@ -87,10 +133,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.overlay,
+    backgroundColor: palette.overlay,
   },
   sheet: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.md,
@@ -99,11 +145,17 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   scrollContent: {
     paddingBottom: spacing.lg,
   },
-  body: {
+  bodyContent: {
     paddingBottom: spacing.sm,
+  },
+  footer: {
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.borderSubtle,
   },
 });

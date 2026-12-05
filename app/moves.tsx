@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
   api,
@@ -10,7 +11,9 @@ import { InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { StatusPill } from "@/src/components/premium/controls";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 const KIND_META: Record<
   PersonnelMoveRecord["kind"],
@@ -32,6 +35,7 @@ function formatWhen(iso: string) {
 }
 
 export default function MovesScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const [moves, setMoves] = useState<PersonnelMoveRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,7 +73,7 @@ export default function MovesScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           <SurfaceCard style={styles.flushCard}>
             {moves.map((m, idx) => {
               const meta = KIND_META[m.kind];
@@ -88,14 +92,14 @@ export default function MovesScreen() {
               );
             })}
           </SurfaceCard>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   body: {
     paddingHorizontal: layout.screenPad,
     paddingBottom: spacing.xl,
@@ -105,21 +109,21 @@ const styles = StyleSheet.create({
   moveRow: { paddingVertical: spacing.sm, gap: spacing.xs },
   rowDivider: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
+    borderTopColor: palette.borderSubtle,
   },
-  summary: { ...typography.body, color: colors.textPrimary },
-  note: { ...typography.caption, color: colors.textMuted, fontStyle: "italic" },
-  meta: { ...typography.caption, color: colors.textMuted },
+  summary: { ...typography.body, color: palette.textPrimary },
+  note: { ...typography.caption, color: palette.textMuted, fontStyle: "italic" },
+  meta: { ...typography.caption, color: palette.textMuted },
   empty: {
     padding: layout.screenPad,
     marginTop: spacing.xl,
     alignItems: "center",
     gap: spacing.sm,
   },
-  emptyTitle: { ...typography.title3, color: colors.textPrimary },
+  emptyTitle: { ...typography.title3, color: palette.textPrimary },
   emptyBody: {
     ...typography.body,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
   },
 });

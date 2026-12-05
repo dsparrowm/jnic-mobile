@@ -24,6 +24,7 @@ type AuthState = {
   loading: boolean;
   isHq: boolean;
   signIn: (email: string, password: string) => Promise<AuthResponse>;
+  adoptSession: (session: AuthResponse) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
 };
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         regionName: me.regionName,
         districtName: me.districtName,
         directorate: me.directorate,
+        hrAccess: me.hrAccess,
         profilePicUrl: me.profilePicUrl,
       };
       const refreshToken = await getRefreshToken();
@@ -126,14 +128,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const session = await api.login(email.trim().toLowerCase(), password);
+  const adoptSession = useCallback(async (session: AuthResponse) => {
     await saveSession(session);
     if (mountedRef.current) {
       setUser(session.user);
     }
-    return session;
   }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const session = await api.login(email.trim().toLowerCase(), password);
+    await adoptSession(session);
+    return session;
+  }, [adoptSession]);
 
   const signOut = useCallback(async () => {
     const refreshToken = await getRefreshToken();
@@ -152,10 +158,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       isHq: isHqUser(user),
       signIn,
+      adoptSession,
       signOut,
       refreshUser,
     }),
-    [user, loading, signIn, signOut, refreshUser],
+    [user, loading, signIn, adoptSession, signOut, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

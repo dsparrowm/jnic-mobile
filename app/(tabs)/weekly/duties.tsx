@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -15,7 +16,9 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { EmptyPanel, InlineNotice, ScreenSkeleton } from "@/src/components/premium/states";
 import { SectionHeader, SurfaceCard } from "@/src/components/premium/screen";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
-import { colors, fonts, radius, spacing, typography } from "@/src/theme/tokens";
+import { fonts, radius, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function periodKeyFor(cadence: MyReportTemplate["cadence"]): string {
   const now = new Date();
@@ -44,8 +47,10 @@ function cadenceLabel(t: MyReportTemplate): string {
 }
 
 export default function DutiesScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const router = useRouter();
+  const params = useLocalSearchParams<{ submit?: string }>();
   const insets = useSafeAreaInsets();
   const [templates, setTemplates] = useState<MyReportTemplate[]>([]);
   const [queue, setQueue] = useState<TemplateReportRecord[]>([]);
@@ -57,6 +62,7 @@ export default function DutiesScreen() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const autoOpened = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -85,6 +91,14 @@ export default function DutiesScreen() {
     setAnswers({});
     setFormError(null);
   }
+
+  useEffect(() => {
+    if (loading || autoOpened.current || !params.submit) return;
+    const target = templates.find((template) => template.id === params.submit);
+    if (!target) return;
+    autoOpened.current = true;
+    openSubmit(target);
+  }, [loading, params.submit, templates]);
 
   async function sendReport() {
     if (!submitting) return;
@@ -132,7 +146,7 @@ export default function DutiesScreen() {
       {loading ? (
         <ScreenSkeleton />
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         >
           {error ? <InlineNotice message={error} /> : null}
@@ -223,7 +237,7 @@ export default function DutiesScreen() {
               ))}
             </>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <BottomSheet
@@ -289,19 +303,19 @@ export default function DutiesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgBase },
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: palette.bgBase },
   content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { padding: spacing.md, gap: spacing.xs },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   cardTitle: {
     fontFamily: fonts.semibold,
     fontSize: typography.title3.fontSize,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  cardMeta: { ...typography.caption, color: colors.textMuted },
-  scope: { ...typography.caption, color: colors.textMuted },
-  dataRow: { ...typography.body, color: colors.textPrimary },
+  cardMeta: { ...typography.caption, color: palette.textMuted },
+  scope: { ...typography.caption, color: palette.textMuted },
+  dataRow: { ...typography.body, color: palette.textPrimary },
   dataKey: { fontFamily: fonts.medium, textTransform: "capitalize" },
   scopePicker: {
     flexDirection: "row",
@@ -311,12 +325,12 @@ const styles = StyleSheet.create({
   },
   scopeChip: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     borderRadius: radius.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  scopeChipActive: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
-  scopeChipText: { ...typography.caption, color: colors.textMuted },
-  scopeChipTextActive: { color: colors.gold },
+  scopeChipActive: { borderColor: palette.gold, backgroundColor: palette.goldSoft },
+  scopeChipText: { ...typography.caption, color: palette.textMuted },
+  scopeChipTextActive: { color: palette.gold },
 });

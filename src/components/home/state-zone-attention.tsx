@@ -3,7 +3,9 @@ import type { StateSummaryResponse } from "@repo/types";
 import { StatusPill } from "@/src/components/premium/controls";
 import { SurfaceCard } from "@/src/components/premium/screen";
 import { rollupLabel, rollupTone } from "@/src/components/weekly/status";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function StateZoneAttention({
   state,
@@ -12,6 +14,7 @@ export function StateZoneAttention({
   state: StateSummaryResponse;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const waiting = state.zones.filter((zone) => !zone.forwarded);
   if (waiting.length === 0) return null;
 
@@ -41,18 +44,18 @@ export function StateZoneAttention({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     padding: spacing.md,
     gap: spacing.sm,
   },
   title: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   body: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   row: {
     minHeight: 44,
@@ -63,7 +66,7 @@ const styles = StyleSheet.create({
   },
   zone: {
     ...typography.callout,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   pressed: {

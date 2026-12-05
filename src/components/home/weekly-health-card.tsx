@@ -3,12 +3,14 @@ import { Role, type HqDashboardResponse } from "@repo/types";
 import { ProgressRing } from "@/src/components/progress-ring";
 import { formatShortWeekLabel } from "@/src/lib/format";
 import {
-  colors,
   radius,
   shadow,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export function WeeklyHealthCard({
   dashboard,
@@ -17,6 +19,7 @@ export function WeeklyHealthCard({
   dashboard: HqDashboardResponse;
   onPress: () => void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { submitted, total } = dashboard.weeklyReporting;
   const percent = total > 0 ? Math.round((submitted / total) * 100) : 0;
   const week = formatShortWeekLabel(dashboard.weekLabel);
@@ -44,8 +47,8 @@ export function WeeklyHealthCard({
           percent={percent}
           size={74}
           strokeWidth={5}
-          color={colors.gold}
-          trackColor={colors.bgSubtle}
+          color={palette.gold}
+          trackColor={palette.bgSubtle}
         >
           <Text style={styles.percent}>{percent}%</Text>
           <Text style={styles.percentLabel}>coverage</Text>
@@ -63,12 +66,12 @@ export function WeeklyHealthCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.xl,
     padding: spacing.md,
   },
@@ -79,14 +82,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 18,
     fontWeight: "700",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   percentLabel: {
     fontSize: 8,
     lineHeight: 10,
     letterSpacing: 0.4,
     textTransform: "uppercase",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   copy: {
     flex: 1,
@@ -94,16 +97,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   description: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   link: {
     ...typography.footnote,
     fontWeight: "700",
-    color: colors.goldText,
+    color: palette.goldText,
     marginTop: 2,
   },
 });

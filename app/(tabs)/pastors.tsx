@@ -4,11 +4,11 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ONBOARDABLE_ROLES,
   Role,
@@ -48,17 +48,27 @@ import { SheetHeader } from "@/src/components/premium/sheet-header";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { humanizeStatus } from "@/src/lib/format";
 import { useAuth } from "@/src/lib/session";
+import { canAccessPeople } from "@/src/lib/auth";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  colors,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 function formatRole(role: string) {
   return role
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatOffice(office: string) {
+  return office
     .replace(/_/g, " ")
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -80,19 +90,59 @@ const INITIAL_ONBOARD = {
   name: "",
   email: "",
   phone: "",
-  role: Role.BRANCH_PASTOR as Role,
+  role: null as Role | null,
+  actingRole: null as Role | null,
   regionId: "",
   stateId: "",
   zoneId: "",
   districtId: "",
   branchId: "",
+  hasDirectorateSeat: false,
   directorateId: "",
   deskId: "",
   office: "MEMBER",
   serviceUnitId: "",
 };
 
-const MEMBER_OFFICES = [
+function validateActingSeatSelection(form: OrgForm): string | null {
+  if (form.actingRole === Role.REGIONAL_PASTOR && !form.regionId) {
+    return "Select the acting region or choose None";
+  }
+  if (form.actingRole === Role.STATE_PASTOR && !form.stateId) {
+    return "Select the acting state or choose None";
+  }
+  if (form.actingRole === Role.ZONAL_PASTOR && !form.zoneId) {
+    return "Select the acting zone or choose None";
+  }
+  if (form.actingRole === Role.DISTRICT_PASTOR && !form.districtId) {
+    return "Select the acting district or choose None";
+  }
+  return null;
+}
+
+function inferActingRole(pastor: PastorRecord): Role | null {
+  if (pastor.role === Role.RESIDENT_PASTOR) {
+    if (pastor.region) return Role.REGIONAL_PASTOR;
+    if (pastor.state) return Role.STATE_PASTOR;
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.REGIONAL_PASTOR) {
+    if (pastor.state) return Role.STATE_PASTOR;
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.STATE_PASTOR) {
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.ZONAL_PASTOR && pastor.district) {
+    return Role.DISTRICT_PASTOR;
+  }
+  return null;
+}
+
+const DIRECTORATE_OFFICES = [
   { value: "MEMBER", label: "Member" },
   { value: "DESK_HEAD", label: "Desk Head" },
   { value: "DEPUTY_DESK_HEAD", label: "Deputy Desk Head" },
@@ -101,18 +151,38 @@ const MEMBER_OFFICES = [
   { value: "DEPUTY_DIRECTOR", label: "Deputy Director" },
 ];
 
+const STATUS_OPTIONS = [
+  { label: "All statuses", value: undefined },
+  { label: "Active", value: UserStatus.ACTIVE },
+  { label: "Pending", value: UserStatus.PENDING },
+  { label: "Deactivated", value: UserStatus.DEACTIVATED },
+];
+
+const ROLE_OPTIONS = [
+  { label: "All roles", value: undefined },
+  { label: "Senior", value: Role.SENIOR_PASTOR },
+  { label: "Resident", value: Role.RESIDENT_PASTOR },
+  { label: "Regional", value: Role.REGIONAL_PASTOR },
+  { label: "State", value: Role.STATE_PASTOR },
+  { label: "Zonal", value: Role.ZONAL_PASTOR },
+  { label: "District", value: Role.DISTRICT_PASTOR },
+  { label: "Branch", value: Role.BRANCH_PASTOR },
+  { label: "Member", value: Role.MEMBER },
+];
+
 
 export default function PastorsScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { user } = useAuth();
   const params = useLocalSearchParams<{ onboard?: string }>();
-  const canManage =
-    user?.role === Role.ADMIN || user?.hrPersonnel === true;
+  const canManage = canAccessPeople(user);
   const [items, setItems] = useState<PastorRecord[]>([]);
   const [summary, setSummary] = useState<PastorListSummary | null>(null);
   const [orgTree, setOrgTree] = useState<OrgTreeResponse>({ regions: [], unassignedStates: [] });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [roleFilter, setRoleFilter] = useState<Role | undefined>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -143,6 +213,7 @@ export default function PastorsScreen() {
   );
   const [reassignForm, setReassignForm] = useState<OrgForm>({
     role: Role.BRANCH_PASTOR,
+    actingRole: null,
     regionId: "",
     stateId: "",
     zoneId: "",
@@ -214,10 +285,9 @@ export default function PastorsScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
-  // Lazy-load directorate + unit options when onboarding a MEMBER.
+  // Lazy-load directorate + unit options only while the invite sheet is open.
   useEffect(() => {
-    if (!onboardOpen || onboardForm.role !== Role.MEMBER) return;
-    if (directorates !== null) return;
+    if (!onboardOpen || directorates !== null) return;
     api
       .listDirectorates()
       .then(setDirectorates)
@@ -226,7 +296,7 @@ export default function PastorsScreen() {
       .listAllServiceUnits()
       .then(setServiceUnits)
       .catch(() => setServiceUnits([]));
-  }, [onboardOpen, onboardForm.role, directorates]);
+  }, [onboardOpen, directorates]);
 
   useEffect(() => {
     if (!onboardForm.directorateId) {
@@ -241,7 +311,12 @@ export default function PastorsScreen() {
 
   async function submitOnboard() {
     setOnboardError(null);
-    const structuralError = validateOrgAssignmentStructure(onboardForm.role, {
+    if (!onboardForm.role) {
+      setOnboardError("Select the person's authority role");
+      return;
+    }
+    const role = onboardForm.role;
+    const structuralError = validateOrgAssignmentStructure(role, {
       regionId: onboardForm.regionId || null,
       stateId: onboardForm.stateId || null,
       zoneId: onboardForm.zoneId || null,
@@ -252,22 +327,35 @@ export default function PastorsScreen() {
       setOnboardError(structuralError);
       return;
     }
+    const actingSeatError = validateActingSeatSelection(onboardForm);
+    if (actingSeatError) {
+      setOnboardError(actingSeatError);
+      return;
+    }
+    const deskNeeded =
+      onboardForm.office === "DESK_HEAD" ||
+      onboardForm.office === "DEPUTY_DESK_HEAD";
+    if (onboardForm.hasDirectorateSeat && !onboardForm.directorateId) {
+      setOnboardError("Select a directorate or choose No directorate");
+      return;
+    }
+    if (onboardForm.directorateId && deskNeeded && !onboardForm.deskId) {
+      setOnboardError("Select the desk this person leads");
+      return;
+    }
     setOnboardBusy(true);
     try {
-      const deskNeeded =
-        onboardForm.office === "DESK_HEAD" ||
-        onboardForm.office === "DEPUTY_DESK_HEAD";
       await api.createOnboardingUser({
         name: onboardForm.name.trim(),
         email: onboardForm.email.trim().toLowerCase(),
         phone: onboardForm.phone.trim() || undefined,
-        role: onboardForm.role,
+        role,
         regionId: onboardForm.regionId || undefined,
         stateId: onboardForm.stateId || undefined,
         zoneId: onboardForm.zoneId || undefined,
         districtId: onboardForm.districtId || undefined,
         branchId: onboardForm.branchId || undefined,
-        ...(onboardForm.directorateId
+        ...(onboardForm.hasDirectorateSeat && onboardForm.directorateId
           ? {
               directorateId: onboardForm.directorateId,
               deskId: deskNeeded ? onboardForm.deskId || undefined : undefined,
@@ -279,7 +367,7 @@ export default function PastorsScreen() {
       setOnboardOpen(false);
       setOnboardForm(INITIAL_ONBOARD);
       await load();
-      void showAppAlert("Invite sent", "Onboarding email queued for the pastor.");
+      void showAppAlert("Invite sent", "Onboarding email queued for the person.");
     } catch (err) {
       setOnboardError(err instanceof ApiError ? err.message : "Onboard failed");
     } finally {
@@ -290,7 +378,12 @@ export default function PastorsScreen() {
   async function submitReassign() {
     if (!reassignPastor) return;
     setReassignError(null);
-    const structuralError = validateOrgAssignmentStructure(reassignForm.role, {
+    if (!reassignForm.role) {
+      setReassignError("Select the person's authority role");
+      return;
+    }
+    const role = reassignForm.role;
+    const structuralError = validateOrgAssignmentStructure(role, {
       regionId: reassignForm.regionId || null,
       stateId: reassignForm.stateId || null,
       zoneId: reassignForm.zoneId || null,
@@ -301,11 +394,20 @@ export default function PastorsScreen() {
       setReassignError(structuralError);
       return;
     }
+    const actingSeatError = validateActingSeatSelection(reassignForm);
+    if (actingSeatError) {
+      setReassignError(actingSeatError);
+      return;
+    }
     setReassignBusy(true);
     try {
+      const explicitRegionSeat =
+        role === Role.REGIONAL_PASTOR ||
+        (role === Role.RESIDENT_PASTOR &&
+          reassignForm.actingRole === Role.REGIONAL_PASTOR);
       await api.reassignUser(reassignPastor.id, {
-        role: reassignForm.role,
-        regionId: reassignForm.regionId || null,
+        role,
+        regionId: explicitRegionSeat ? reassignForm.regionId || null : null,
         stateId: reassignForm.stateId || null,
         zoneId: reassignForm.zoneId || null,
         districtId: reassignForm.districtId || null,
@@ -358,7 +460,7 @@ export default function PastorsScreen() {
     void (async () => {
       const discard = await showAppAlert(
         "Discard changes?",
-        "This pastor’s assignment will not be updated.",
+        "This person’s assignment will not be updated.",
         { confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true },
       );
       if (discard) setReassignPastor(null);
@@ -388,6 +490,7 @@ export default function PastorsScreen() {
     setActionPastor(null);
     const next = {
       role: pastor.role,
+      actingRole: inferActingRole(pastor),
       regionId: pastor.region?.id ?? "",
       stateId: pastor.state?.id ?? "",
       zoneId: pastor.zone?.id ?? "",
@@ -405,7 +508,7 @@ export default function PastorsScreen() {
     setActionPastor(null);
     void (async () => {
       const ok = await showAppAlert(
-        "Deactivate pastor?",
+        "Deactivate account?",
         `${pastor.name} will lose access immediately.`,
         { confirmLabel: "Deactivate", cancelLabel: "Cancel", destructive: true },
       );
@@ -422,10 +525,16 @@ export default function PastorsScreen() {
     })();
   }
 
+  const activeFilterCount = Number(Boolean(statusFilter)) + Number(Boolean(roleFilter));
+  const activeFilterLabels = [
+    statusFilter ? humanizeStatus(statusFilter) : null,
+    roleFilter ? formatRole(roleFilter) : null,
+  ].filter(Boolean).join(" · ");
+
   return (
     <View style={styles.root}>
       <PremiumHeader
-        title="Pastors"
+        title="People"
         icon="people"
         subtitle={
           summary
@@ -436,7 +545,7 @@ export default function PastorsScreen() {
           canManage ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Onboard pastor"
+              accessibilityLabel="Onboard person"
               style={styles.onboardBtn}
               onPress={() => setOnboardOpen(true)}
             >
@@ -446,46 +555,50 @@ export default function PastorsScreen() {
         }
       />
 
-      <SearchField
-        placeholder="Search name or email"
-        value={search}
-        onChangeText={setSearch}
-      />
-
-      <ChipRow>
-        {[
-          { label: "All", value: undefined },
-          { label: "Active", value: UserStatus.ACTIVE },
-          { label: "Pending", value: UserStatus.PENDING },
-          { label: "Deactivated", value: UserStatus.DEACTIVATED },
-        ].map((opt) => (
-          <Chip
-            key={opt.label}
-            label={opt.label}
-            active={statusFilter === opt.value}
-            onPress={() => setStatusFilter(opt.value)}
+      <View style={styles.searchRow}>
+        <View style={styles.searchGrow}>
+          <SearchField
+            placeholder="Search name or email"
+            value={search}
+            onChangeText={setSearch}
           />
-        ))}
-      </ChipRow>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filter people"
+          onPress={() => setFiltersOpen(true)}
+          style={({ pressed }) => [
+            styles.filterButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="options-outline" size={21} color={palette.textPrimary} />
+          {activeFilterCount > 0 ? (
+            <View style={styles.filterBadge}>
+              <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
 
-      <ChipRow>
-        {[
-          { label: "All roles", value: undefined },
-          { label: "Regional", value: Role.REGIONAL_PASTOR },
-          { label: "State", value: Role.STATE_PASTOR },
-          { label: "Zonal", value: Role.ZONAL_PASTOR },
-          { label: "District", value: Role.DISTRICT_PASTOR },
-          { label: "Branch", value: Role.BRANCH_PASTOR },
-          { label: "Member", value: Role.MEMBER },
-        ].map((opt) => (
-          <Chip
-            key={opt.label}
-            label={opt.label}
-            active={roleFilter === opt.value}
-            onPress={() => setRoleFilter(opt.value)}
-          />
-        ))}
-      </ChipRow>
+      {activeFilterCount > 0 ? (
+        <View style={styles.activeFilters}>
+          <Text style={styles.activeFiltersText} numberOfLines={1}>
+            {activeFilterLabels}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear filters"
+            hitSlop={8}
+            onPress={() => {
+              setStatusFilter(undefined);
+              setRoleFilter(undefined);
+            }}
+          >
+            <Text style={styles.clearFiltersText}>Clear</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {error ? <InlineNotice message={error} /> : null}
 
@@ -503,7 +616,7 @@ export default function PastorsScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
+              tintColor={palette.gold}
             />
           }
           onEndReached={loadMore}
@@ -511,15 +624,15 @@ export default function PastorsScreen() {
           ListFooterComponent={
             loadingMore ? (
               <ActivityIndicator
-                color={colors.gold}
+                color={palette.gold}
                 style={{ paddingVertical: spacing.md }}
               />
             ) : null
           }
           ListEmptyComponent={
             <EmptyState
-              title="No pastors found"
-              body="Try another filter or onboard someone new."
+              title="No people found"
+              body="Try another filter or onboard someone."
             />
           }
           renderItem={({ item, index }) => (
@@ -556,6 +669,9 @@ export default function PastorsScreen() {
                       : item.state?.name
                         ? ` · ${item.state.name}`
                         : ""}
+                  {item.directorate
+                    ? `\n${formatOffice(item.directorate.office)} · ${item.directorate.directorateName.replace(/\s+Directorate$/, "")}`
+                    : ""}
                 </Text>
               </View>
             </Pressable>
@@ -564,15 +680,61 @@ export default function PastorsScreen() {
       )}
 
       <BottomSheet
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        scrollable
+      >
+        <SheetHeader
+          title="Filter people"
+          subtitle="Narrow the directory only when you need to."
+          onClose={() => setFiltersOpen(false)}
+        />
+        {activeFilterCount > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset filters"
+            hitSlop={8}
+            onPress={() => {
+              setStatusFilter(undefined);
+              setRoleFilter(undefined);
+            }}
+            style={styles.resetInline}
+          >
+            <Text style={styles.clearFiltersText}>Reset filters</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.filterSection}>Status</Text>
+        <ChipRow wrap>
+          {STATUS_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.label}
+              label={opt.label}
+              active={statusFilter === opt.value}
+              onPress={() => setStatusFilter(opt.value)}
+            />
+          ))}
+        </ChipRow>
+        <Text style={styles.filterSection}>Role</Text>
+        <ChipRow wrap>
+          {ROLE_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.label}
+              label={opt.label}
+              active={roleFilter === opt.value}
+              onPress={() => setRoleFilter(opt.value)}
+            />
+          ))}
+        </ChipRow>
+      </BottomSheet>
+
+      <BottomSheet
         visible={onboardOpen}
         onClose={requestCloseOnboard}
         scrollable
       >
         <SheetHeader
-          title={
-            onboardForm.role === Role.MEMBER ? "Onboard member" : "Onboard pastor"
-          }
-          subtitle="Send a secure setup invitation."
+          title="Onboard person"
+          subtitle="Invite a pastor, worker, or leader to the national register."
           onClose={requestCloseOnboard}
           closeDisabled={onboardBusy}
         />
@@ -603,129 +765,148 @@ export default function PastorsScreen() {
               ...f,
               ...next,
               ...(next.role && next.role !== f.role
-                ? {
-                    directorateId: "",
-                    deskId: "",
-                    office: "MEMBER",
-                    serviceUnitId: "",
-                  }
+                ? { serviceUnitId: "" }
                 : {}),
             }))
           }
         />
-        {onboardForm.role === Role.MEMBER ? (
-          <View style={{ gap: spacing.md }}>
-            <Text style={styles.fieldCaption}>Directorate</Text>
-            <ChipRow wrap>
-              <Chip
-                label="None"
-                active={!onboardForm.directorateId}
-                onPress={() =>
-                  setOnboardForm((f) => ({
-                    ...f,
-                    directorateId: "",
-                    deskId: "",
-                    serviceUnitId: "",
-                  }))
-                }
-              />
-              {(directorates ?? []).map((d) => (
-                <Chip
-                  key={d.id}
-                  label={d.name.replace(/\s+Directorate$/, "")}
-                  active={onboardForm.directorateId === d.id}
-                  onPress={() =>
-                    setOnboardForm((f) => ({
-                      ...f,
-                      directorateId: d.id,
-                      deskId: "",
-                      serviceUnitId: "",
-                    }))
-                  }
-                />
-              ))}
-            </ChipRow>
-            {onboardForm.directorateId ? (
-              <>
-                <Text style={styles.fieldCaption}>Office</Text>
+        <View style={{ gap: spacing.md }}>
+          <Text style={styles.fieldCaption}>Directorate seat (optional)</Text>
+          <Text style={styles.fieldHint}>
+            Assign this when the person serves or leads in a directorate,
+            whether or not they are a pastor.
+          </Text>
+          <ChipRow wrap>
+            <Chip
+              label="No directorate"
+              active={!onboardForm.hasDirectorateSeat}
+              onPress={() =>
+                setOnboardForm((f) => ({
+                  ...f,
+                  hasDirectorateSeat: false,
+                  directorateId: "",
+                  deskId: "",
+                  office: "MEMBER",
+                  serviceUnitId: "",
+                }))
+              }
+            />
+            <Chip
+              label="Assign seat"
+              active={onboardForm.hasDirectorateSeat}
+              onPress={() =>
+                setOnboardForm((f) => ({ ...f, hasDirectorateSeat: true }))
+              }
+            />
+          </ChipRow>
+          {onboardForm.hasDirectorateSeat ? (
+            <View style={{ gap: spacing.md }}>
+              <Text style={styles.fieldCaption}>Directorate</Text>
+              {directorates === null ? (
+                <ActivityIndicator color={palette.gold} />
+              ) : directorates.length === 0 ? (
+                <Text style={styles.fieldHint}>No directorates available.</Text>
+              ) : (
                 <ChipRow wrap>
-                  {MEMBER_OFFICES.map((o) => (
+                  {directorates.map((d) => (
                     <Chip
-                      key={o.value}
-                      label={o.label}
-                      active={onboardForm.office === o.value}
+                      key={d.id}
+                      label={d.name.replace(/\s+Directorate$/, "")}
+                      active={onboardForm.directorateId === d.id}
                       onPress={() =>
                         setOnboardForm((f) => ({
                           ...f,
-                          office: o.value,
+                          directorateId: d.id,
                           deskId: "",
+                          serviceUnitId: "",
                         }))
                       }
                     />
                   ))}
                 </ChipRow>
-                {(onboardForm.office === "DESK_HEAD" ||
-                  onboardForm.office === "DEPUTY_DESK_HEAD") &&
-                directorateDesks.length > 0 ? (
-                  <>
-                    <Text style={styles.fieldCaption}>Desk</Text>
-                    <ChipRow wrap>
-                      {directorateDesks.map((desk) => (
-                        <Chip
-                          key={desk.id}
-                          label={desk.name}
-                          active={onboardForm.deskId === desk.id}
-                          onPress={() =>
-                            setOnboardForm((f) => ({ ...f, deskId: desk.id }))
-                          }
-                        />
-                      ))}
-                    </ChipRow>
-                  </>
-                ) : null}
-                {(() => {
-                  const units = serviceUnits.filter(
-                    (u) =>
-                      u.directorate.id === onboardForm.directorateId &&
-                      u.coordinator === null &&
-                      (!onboardForm.branchId ||
-                        u.branch.id === onboardForm.branchId),
-                  );
-                  return units.length > 0 ? (
+              )}
+              {onboardForm.directorateId ? (
+                <>
+                  <Text style={styles.fieldCaption}>Directorate office</Text>
+                  <ChipRow wrap>
+                    {DIRECTORATE_OFFICES.map((o) => (
+                      <Chip
+                        key={o.value}
+                        label={o.label}
+                        active={onboardForm.office === o.value}
+                        onPress={() =>
+                          setOnboardForm((f) => ({
+                            ...f,
+                            office: o.value,
+                            deskId: "",
+                          }))
+                        }
+                      />
+                    ))}
+                  </ChipRow>
+                  {(onboardForm.office === "DESK_HEAD" ||
+                    onboardForm.office === "DEPUTY_DESK_HEAD") &&
+                  directorateDesks.length > 0 ? (
                     <>
-                      <Text style={styles.fieldCaption}>
-                        Service unit to coordinate (optional)
-                      </Text>
+                      <Text style={styles.fieldCaption}>Desk</Text>
                       <ChipRow wrap>
-                        <Chip
-                          label="None"
-                          active={!onboardForm.serviceUnitId}
-                          onPress={() =>
-                            setOnboardForm((f) => ({ ...f, serviceUnitId: "" }))
-                          }
-                        />
-                        {units.map((u) => (
+                        {directorateDesks.map((desk) => (
                           <Chip
-                            key={u.id}
-                            label={`${u.unitType.name} · ${u.branch.name}`}
-                            active={onboardForm.serviceUnitId === u.id}
+                            key={desk.id}
+                            label={desk.name}
+                            active={onboardForm.deskId === desk.id}
                             onPress={() =>
-                              setOnboardForm((f) => ({
-                                ...f,
-                                serviceUnitId: u.id,
-                                branchId: u.branch.id,
-                              }))
+                              setOnboardForm((f) => ({ ...f, deskId: desk.id }))
                             }
                           />
                         ))}
                       </ChipRow>
                     </>
-                  ) : null;
-                })()}
-              </>
-            ) : null}
-          </View>
-        ) : null}
+                  ) : null}
+                  {(() => {
+                    const units = serviceUnits.filter(
+                      (u) =>
+                        u.directorate.id === onboardForm.directorateId &&
+                        u.coordinator === null &&
+                        (!onboardForm.branchId ||
+                          u.branch.id === onboardForm.branchId),
+                    );
+                    return units.length > 0 ? (
+                      <>
+                        <Text style={styles.fieldCaption}>
+                          Service unit to coordinate (optional)
+                        </Text>
+                        <ChipRow wrap>
+                          <Chip
+                            label="None"
+                            active={!onboardForm.serviceUnitId}
+                            onPress={() =>
+                              setOnboardForm((f) => ({ ...f, serviceUnitId: "" }))
+                            }
+                          />
+                          {units.map((u) => (
+                            <Chip
+                              key={u.id}
+                              label={`${u.unitType.name} · ${u.branch.name}`}
+                              active={onboardForm.serviceUnitId === u.id}
+                              onPress={() =>
+                                setOnboardForm((f) => ({
+                                  ...f,
+                                  serviceUnitId: u.id,
+                                  branchId: u.branch.id,
+                                }))
+                              }
+                            />
+                          ))}
+                        </ChipRow>
+                      </>
+                    ) : null;
+                  })()}
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
         {onboardError ? <InlineNotice message={onboardError} /> : null}
         <View style={styles.modalActions}>
           <View style={{ flex: 1 }}>
@@ -751,7 +932,7 @@ export default function PastorsScreen() {
         scrollable
       >
         <SheetHeader
-          title={`Reassign ${reassignPastor?.name ?? "pastor"}`}
+          title={`Reassign ${reassignPastor?.name ?? "person"}`}
           subtitle="Update role and organisation assignment."
           onClose={requestCloseReassign}
           closeDisabled={reassignBusy}
@@ -850,21 +1031,80 @@ export default function PastorsScreen() {
 
 
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
   },
-  toolbar: {
+  searchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     marginBottom: spacing.sm,
-    marginTop: spacing.xs,
+  },
+  searchGrow: {
+    flex: 1,
+  },
+  filterButton: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.bgSurface,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  filterBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.gold,
+    paddingHorizontal: 4,
+  },
+  filterBadgeText: {
+    ...typography.overline,
+    color: palette.goldForeground,
+    fontSize: 9,
+  },
+  activeFilters: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  activeFiltersText: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    flex: 1,
+  },
+  clearFiltersText: {
+    ...typography.footnote,
+    color: palette.goldText,
+    fontWeight: "700",
+  },
+  resetInline: {
+    alignSelf: "flex-end",
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  filterSection: {
+    ...typography.overline,
+    color: palette.textMuted,
+    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
+    textTransform: "uppercase",
   },
   onboardBtn: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
     borderRadius: radius.full,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -872,32 +1112,22 @@ const styles = StyleSheet.create({
   onboardBtnText: {
     ...typography.footnote,
     fontWeight: "700",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
-  search: {
-    ...typography.body,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    marginBottom: spacing.sm,
-    color: colors.textPrimary,
-    backgroundColor: colors.bgSurface,
-  },
-  chipRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-
   fieldCaption: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
+  },
+  fieldHint: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    marginTop: -spacing.xs,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
   },
@@ -911,7 +1141,7 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   rowTop: {
     flexDirection: "row",
@@ -925,7 +1155,7 @@ const styles = StyleSheet.create({
   },
   rowName: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   statusWrap: {
@@ -935,26 +1165,26 @@ const styles = StyleSheet.create({
   },
   statusText: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textTransform: "uppercase",
   },
   rowMeta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 3,
   },
   error: {
     ...typography.footnote,
-    color: colors.error,
+    color: palette.error,
     marginVertical: spacing.sm,
   },
   modalTitle: {
     ...typography.title2,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   modalSub: {
     ...typography.callout,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
   },
@@ -967,14 +1197,14 @@ const styles = StyleSheet.create({
     minHeight: 52,
     justifyContent: "center",
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
   actionRowText: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   actionRowDanger: {
     ...typography.bodyStrong,
-    color: colors.error,
+    color: palette.error,
   },
 });

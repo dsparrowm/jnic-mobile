@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -34,18 +34,63 @@ import {
   type CreateKind,
 } from "@/src/components/org/create-unit-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
+import { FieldExtendedFab } from "@/src/components/field-clarity";
+import { isAdmin } from "@/src/lib/auth";
+import { useAuth } from "@/src/lib/session";
 import {
-  colors,
   layout,
   radius,
   spacing,
   typography,
+  type ThemeColors,
 } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
+type IonIconName = React.ComponentProps<typeof Ionicons>["name"];
+
+const CREATE_OPTIONS: {
+  kind: Exclude<CreateKind, null>;
+  title: string;
+  body: string;
+  icon: IonIconName;
+}[] = [
+  {
+    kind: "region",
+    title: "Region",
+    body: "A top-level grouping used for national oversight.",
+    icon: "globe-outline",
+  },
+  {
+    kind: "state",
+    title: "State",
+    body: "A state territory that can later be assigned to a region.",
+    icon: "flag-outline",
+  },
+  {
+    kind: "zone",
+    title: "Zone",
+    body: "A group of branches inside one state.",
+    icon: "map-outline",
+  },
+  {
+    kind: "district",
+    title: "District",
+    body: "A smaller group of branches inside one zone.",
+    icon: "grid-outline",
+  },
+  {
+    kind: "branch",
+    title: "Branch",
+    body: "A local church inside a state, with optional zone and district placement.",
+    icon: "location-outline",
+  },
+];
 
 function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   return (
     <View style={styles.branchRow}>
-      <Ionicons name="location-outline" size={15} color={colors.goldText} />
+      <Ionicons name="location-outline" size={15} color={palette.goldText} />
       <Text style={styles.branchName}>{branch.name}</Text>
       {label ? <Text style={styles.count}>{label}</Text> : null}
     </View>
@@ -53,7 +98,10 @@ function BranchRow({ branch, label }: { branch: OrgBranch; label?: string }) {
 }
 
 export default function OrgScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const router = useRouter();
+  const { user } = useAuth();
+  const canManageOrg = isAdmin(user);
   const [tree, setTree] = useState<OrgTreeResponse>({
     regions: [],
     unassignedStates: [],
@@ -64,12 +112,13 @@ export default function OrgScreen() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const params = useLocalSearchParams<{ view?: string }>();
   const [view, setView] = useState<"territory" | "directorates">(
-    params.view === "directorates" ? "directorates" : "territory",
+    params.view === "directorates" || !canManageOrg ? "directorates" : "territory",
   );
   const [directorates, setDirectorates] = useState<DirectorateRecord[]>([]);
   const [dirLoaded, setDirLoaded] = useState(false);
 
   const [createKind, setCreateKind] = useState<CreateKind>(null);
+  const [createChooserOpen, setCreateChooserOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [moveState, setMoveState] = useState<OrgState | null>(null);
@@ -108,8 +157,10 @@ export default function OrgScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await api.getOrgTree();
-      setTree(data);
+      if (canManageOrg) {
+        const data = await api.getOrgTree();
+        setTree(data);
+      }
       try {
         setDirectorates(await api.listDirectorates());
         setDirLoaded(true);
@@ -122,11 +173,15 @@ export default function OrgScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [canManageOrg]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!canManageOrg && view === "territory") setView("directorates");
+  }, [canManageOrg, view]);
 
   function toggle(id: string) {
     setExpanded((e) => ({ ...e, [id]: !e[id] }));
@@ -160,28 +215,31 @@ export default function OrgScreen() {
             <Ionicons
               name={open ? "chevron-down" : "chevron-forward"}
               size={17}
-              color={colors.textMuted}
+              color={palette.textMuted}
             />
             <Text style={styles.stateName}>{state.name}</Text>
           </View>
           <Text style={styles.count}>
             {plural(state.zones.length, "zone")} · {plural(branchCount, "branch")}
           </Text>
-          <Pressable
-            accessibilityLabel={`Move ${state.name} to a region`}
-            onPress={() => {
-              setMoveState(state);
-              setMoveRegionId(currentRegionOf(state.id));
-            }}
-            hitSlop={8}
-            style={{ padding: spacing.xs }}
-          >
-            <Ionicons
-              name="swap-horizontal-outline"
-              size={16}
-              color={colors.goldText}
-            />
-          </Pressable>
+          {canManageOrg ? (
+            <Pressable
+              accessibilityLabel={`Move ${state.name} to a region`}
+              onPress={() => {
+                setMoveState(state);
+                setMoveRegionId(currentRegionOf(state.id));
+              }}
+              hitSlop={8}
+              style={styles.moveAction}
+            >
+              <Ionicons
+                name="swap-horizontal-outline"
+                size={14}
+                color={palette.goldText}
+              />
+              <Text style={styles.moveActionText}>Move</Text>
+            </Pressable>
+          ) : null}
         </Pressable>
         {open ? (
           <>
@@ -202,7 +260,7 @@ export default function OrgScreen() {
                       <Ionicons
                         name={zoneOpen ? "chevron-down" : "chevron-forward"}
                         size={15}
-                        color={colors.textPrimary}
+                        color={palette.textPrimary}
                       />
                       <Text style={styles.zoneName}>{zone.name}</Text>
                     </View>
@@ -233,7 +291,7 @@ export default function OrgScreen() {
                                       : "chevron-forward"
                                   }
                                   size={14}
-                                  color={colors.textMuted}
+                                  color={palette.textMuted}
                                 />
                                 <Text style={styles.districtName}>
                                   {district.name}
@@ -273,26 +331,41 @@ export default function OrgScreen() {
   return (
     <View style={styles.root}>
       <PremiumHeader
-        title="Organization"
-        subtitle="Regions, states, zones, districts, and branches"
+        title="Organization registry"
+        subtitle={
+          canManageOrg
+            ? "Maintain the official territory and directorate records"
+            : "Directorate structure and seats"
+        }
         icon="business"
-        right={<StatusPill label={plural(allStates.length, "state")} tone="info" />}
+        right={
+          <StatusPill
+            label={
+              view === "territory"
+                ? plural(allStates.length, "state")
+                : plural(directorates.length, "directorate")
+            }
+            tone="info"
+          />
+        }
       />
 
       <View style={styles.segment}>
-        <Pressable
-          style={[styles.segmentBtn, view === "territory" && styles.segmentBtnActive]}
-          onPress={() => setView("territory")}
-        >
-          <Text
-            style={[
-              styles.segmentText,
-              view === "territory" && styles.segmentTextActive,
-            ]}
+        {canManageOrg ? (
+          <Pressable
+            style={[styles.segmentBtn, view === "territory" && styles.segmentBtnActive]}
+            onPress={() => setView("territory")}
           >
-            Territory
-          </Text>
-        </Pressable>
+            <Text
+              style={[
+                styles.segmentText,
+                view === "territory" && styles.segmentTextActive,
+              ]}
+            >
+              Territory tree
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           style={[
             styles.segmentBtn,
@@ -312,46 +385,27 @@ export default function OrgScreen() {
       </View>
 
       {view === "territory" ? (
-      <ChipRow>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("region")}
-        >
-          <Text style={styles.secondaryChipText}>+ Region</Text>
-        </Pressable>
-        <Pressable
-          style={styles.primaryChip}
-          onPress={() => openCreate("state")}
-        >
-          <Text style={styles.primaryChipText}>+ State</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("zone")}
-        >
-          <Text style={styles.secondaryChipText}>+ Zone</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("district")}
-        >
-          <Text style={styles.secondaryChipText}>+ District</Text>
-        </Pressable>
-        <Pressable
-          style={styles.secondaryChip}
-          onPress={() => openCreate("branch")}
-        >
-          <Text style={styles.secondaryChipText}>+ Branch</Text>
-        </Pressable>
-      </ChipRow>
-      ) : null}
+        <View style={styles.guideBlock}>
+          <Text style={styles.sectionLabel}>Territory hierarchy</Text>
+          <Text style={styles.guideText}>
+            Region → State → Zone → District → Branch. Tap a row to expand it.
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.guideBlock}>
+          <Text style={styles.sectionLabel}>Directorate roster</Text>
+          <Text style={styles.guideText}>
+            Open a directorate to review its leadership, desks, and branch units.
+          </Text>
+        </View>
+      )}
 
       {error ? <InlineNotice message={error} /> : null}
 
       {loading ? (
         <ScreenSkeleton rows={5} />
       ) : view === "directorates" ? (
-        <ScrollView
+        <KeyboardAwareScrollView
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -359,8 +413,8 @@ export default function OrgScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
-              colors={[colors.gold]}
+              tintColor={palette.gold}
+              colors={[palette.gold]}
             />
           }
           contentContainerStyle={{ paddingBottom: spacing.xl }}
@@ -383,7 +437,7 @@ export default function OrgScreen() {
                 <Ionicons
                   name="layers-outline"
                   size={16}
-                  color={colors.goldText}
+                  color={palette.goldText}
                 />
                 <Text style={styles.dirCardName}>{d.name}</Text>
                 {!d.leadership.director ? (
@@ -406,14 +460,14 @@ export default function OrgScreen() {
                 <Ionicons
                   name="chevron-forward"
                   size={14}
-                  color={colors.goldText}
+                  color={palette.goldText}
                 />
               </View>
             </Pressable>
           ))}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -421,31 +475,98 @@ export default function OrgScreen() {
                 setRefreshing(true);
                 void load();
               }}
-              tintColor={colors.gold}
-              colors={[colors.gold]}
+              tintColor={palette.gold}
+              colors={[palette.gold]}
             />
           }
-          contentContainerStyle={{ paddingBottom: spacing.xl }}
+          contentContainerStyle={{ paddingBottom: 112 }}
         >
           {allStates.length === 0 && tree.regions.length === 0 ? (
             <EmptyState
               title="No hierarchy yet"
-              body="Create a region and a state to start building the hierarchy."
+              body="Start with a state, then add zones, districts, and branches as the territory grows."
             />
           ) : null}
-          {tree.regions.map((region) => (
-            <View key={region.id} style={{ marginBottom: spacing.xs }}>
-              <View style={styles.regionHeader}>
-                <Ionicons name="globe-outline" size={16} color={colors.goldText} />
-                <Text style={styles.regionName}>{region.name}</Text>
-                <Text style={styles.count}>{region.states.length} states</Text>
+          {tree.regions.map((region) => {
+            const regionOpen = expanded[region.id] ?? true;
+            return (
+              <View key={region.id} style={{ marginBottom: spacing.xs }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: regionOpen }}
+                  onPress={() => toggle(region.id)}
+                  style={styles.regionHeader}
+                >
+                  <Ionicons name="globe-outline" size={16} color={palette.goldText} />
+                  <Text style={styles.regionName}>{region.name}</Text>
+                  <Text style={styles.count}>{plural(region.states.length, "state")}</Text>
+                  <Ionicons
+                    name={regionOpen ? "chevron-up" : "chevron-down"}
+                    size={15}
+                    color={palette.textMuted}
+                  />
+                </Pressable>
+                {regionOpen ? region.states.map(renderState) : null}
               </View>
-              {region.states.map(renderState)}
+            );
+          })}
+          {tree.unassignedStates.length > 0 ? (
+            <View style={styles.unassignedBlock}>
+              <Text style={styles.sectionLabel}>Unassigned states</Text>
+              <Text style={styles.guideText}>
+                Move each state into a region when its oversight is confirmed.
+              </Text>
+              {tree.unassignedStates.map(renderState)}
             </View>
-          ))}
-          {tree.unassignedStates.map(renderState)}
-        </ScrollView>
+          ) : null}
+        </KeyboardAwareScrollView>
       )}
+
+      {canManageOrg && view === "territory" && !loading ? (
+        <FieldExtendedFab
+          label="Add unit"
+          onPress={() => setCreateChooserOpen(true)}
+        />
+      ) : null}
+
+      <BottomSheet
+        visible={createChooserOpen}
+        onClose={() => setCreateChooserOpen(false)}
+        scrollable
+      >
+        <SheetHeader
+          title="Add territory unit"
+          subtitle="Choose the level you want to add to the official registry"
+          onClose={() => setCreateChooserOpen(false)}
+        />
+        {CREATE_OPTIONS.map((option) => (
+          <Pressable
+            key={option.kind}
+            accessibilityRole="button"
+            onPress={() => {
+              setCreateChooserOpen(false);
+              openCreate(option.kind);
+            }}
+            style={({ pressed }) => [
+              styles.createOption,
+              pressed && styles.createOptionPressed,
+            ]}
+          >
+            <View style={styles.createOptionIcon}>
+              <Ionicons name={option.icon} size={18} color={palette.goldText} />
+            </View>
+            <View style={styles.createOptionBody}>
+              <Text style={styles.createOptionTitle}>{option.title}</Text>
+              <Text style={styles.createOptionText}>{option.body}</Text>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={palette.textMuted}
+            />
+          </Pressable>
+        ))}
+      </BottomSheet>
 
       <BottomSheet
         visible={moveState !== null}
@@ -457,7 +578,7 @@ export default function OrgScreen() {
           onClose={() => (busy ? null : setMoveState(null))}
           closeDisabled={busy}
         />
-        <ChipRow>
+        <ChipRow wrap>
           <Chip
             label="No region"
             active={!moveRegionId}
@@ -480,56 +601,80 @@ export default function OrgScreen() {
         />
       </BottomSheet>
 
-      <CreateUnitSheet
-        kind={createKind}
-        regions={tree.regions}
-        allStates={allStates}
-        onClose={() => setCreateKind(null)}
-        onCreated={load}
-      />
+      {canManageOrg ? (
+        <CreateUnitSheet
+          kind={createKind}
+          regions={tree.regions}
+          allStates={allStates}
+          onClose={() => setCreateKind(null)}
+          onCreated={load}
+        />
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
     paddingTop: spacing.xs,
   },
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     padding: 3,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },
   segmentBtn: {
     flex: 1,
+    minHeight: 48,
     paddingVertical: 8,
     borderRadius: radius.full,
     alignItems: "center",
+    justifyContent: "center",
   },
   segmentBtnActive: {
-    backgroundColor: colors.gold,
+    backgroundColor: palette.gold,
   },
   segmentText: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   segmentTextActive: {
-    color: colors.goldForeground,
+    color: palette.goldForeground,
+  },
+  guideBlock: {
+    paddingHorizontal: spacing.xs,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.borderSubtle,
+    marginBottom: spacing.sm,
+  },
+  sectionLabel: {
+    ...typography.caption,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    color: palette.goldText,
+  },
+  guideText: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    marginTop: 3,
+    lineHeight: 19,
   },
   dirCard: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: palette.border,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -542,12 +687,12 @@ const styles = StyleSheet.create({
   dirCardName: {
     ...typography.body,
     fontWeight: "700",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
     flex: 1,
   },
   dirCardMeta: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   dirCardFooter: {
@@ -560,53 +705,78 @@ const styles = StyleSheet.create({
   dirCardLink: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.goldText,
+    color: palette.goldText,
   },
   dirVacantPill: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.full,
-    backgroundColor: colors.warningSoft,
+    backgroundColor: palette.warningSoft,
   },
   dirVacantText: {
     ...typography.caption,
     fontWeight: "700",
-    color: colors.warning,
+    color: palette.warning,
   },
-  primaryChip: {
-    backgroundColor: colors.gold,
-    borderRadius: radius.full,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    alignSelf: "center",
+  createOption: {
+    minHeight: 68,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.borderSubtle,
   },
-  primaryChipText: {
+  createOptionPressed: {
+    opacity: 0.72,
+  },
+  createOptionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.goldSoft,
+  },
+  createOptionBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  createOptionTitle: {
+    ...typography.bodyStrong,
+    color: palette.textPrimary,
+  },
+  createOptionText: {
     ...typography.footnote,
+    color: palette.textMuted,
+    marginTop: 2,
+    lineHeight: 18,
+  },
+  moveAction: {
+    minWidth: 56,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingHorizontal: spacing.xs,
+  },
+  moveActionText: {
+    ...typography.caption,
     fontWeight: "700",
-    color: colors.goldForeground,
+    color: palette.goldText,
   },
-  secondaryChip: {
-    backgroundColor: colors.bgSurface,
-    borderRadius: radius.full,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignSelf: "center",
-  },
-  secondaryChipText: {
-    ...typography.footnote,
-    fontWeight: "600",
-    color: colors.textPrimary,
+  unassignedBlock: {
+    marginTop: spacing.sm,
   },
   node: {
-    backgroundColor: colors.bgSurface,
+    backgroundColor: palette.bgSurface,
     borderRadius: radius.lg,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
   nodeHeader: {
-    minHeight: 44,
+    minHeight: 48,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -619,6 +789,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   regionHeader: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
@@ -630,24 +801,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: 0.6,
     textTransform: "uppercase",
-    color: colors.goldText,
+    color: palette.goldText,
     flex: 1,
   },
   stateName: {
     ...typography.bodyStrong,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   zoneBlock: { marginTop: spacing.sm, paddingLeft: spacing.xs },
   zoneName: {
     ...typography.callout,
     fontWeight: "600",
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   districtBlock: { marginTop: spacing.xs, paddingLeft: spacing.md },
   districtName: {
     ...typography.footnote,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   branchRow: {
     minHeight: 38,
@@ -658,10 +829,10 @@ const styles = StyleSheet.create({
   },
   branchName: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
   count: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
   },
 });

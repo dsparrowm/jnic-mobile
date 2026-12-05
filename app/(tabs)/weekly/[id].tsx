@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatWeekEndingLabel, type WeeklyReportRecord } from "@repo/types";
@@ -25,9 +26,12 @@ import { FeedbackThread } from "@/src/components/weekly/feedback-thread";
 import { WeeklyStackBar } from "@/src/components/weekly/stack-bar";
 import { TotalsCard } from "@/src/components/weekly/totals-card";
 import { reportStatusLabel, reportStatusTone } from "@/src/components/weekly/status";
-import { colors, layout, spacing, typography } from "@/src/theme/tokens";
+import { layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export default function WeeklyReportDetailScreen() {
+  const { palette, styles } = useThemedStyles(createStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
@@ -78,7 +82,7 @@ export default function WeeklyReportDetailScreen() {
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView
+        <KeyboardAwareScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -167,16 +171,16 @@ export default function WeeklyReportDetailScreen() {
               </>
             ) : null}
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   flex: {
     flex: 1,
@@ -199,11 +203,11 @@ const styles = StyleSheet.create({
   },
   branch: {
     ...typography.title3,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
   meta: {
     ...typography.footnote,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: 2,
   },
   noteCard: {
@@ -212,12 +216,12 @@ const styles = StyleSheet.create({
   },
   noteLabel: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1,
   },
   noteBody: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: palette.textPrimary,
   },
 });

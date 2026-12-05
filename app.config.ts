@@ -1,5 +1,17 @@
 import type { ExpoConfig, ConfigContext } from "expo/config";
 
+function onboardingWebHost(): string | null {
+  const value = process.env.EXPO_PUBLIC_WEB_APP_URL?.trim();
+  if (!value) return null;
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return null;
+  }
+}
+
+const webHost = onboardingWebHost();
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "JNLOP",
@@ -18,10 +30,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     supportsTablet: true,
     bundleIdentifier: "org.jnic.jnlop",
+    ...(webHost ? { associatedDomains: [`applinks:${webHost}`] } : {}),
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#0D1B3E",
+      backgroundColor: "#070D1F",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -29,6 +42,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: "org.jnic.jnlop",
     predictiveBackGestureEnabled: true,
     softwareKeyboardLayoutMode: "resize",
+    ...(webHost
+      ? {
+          intentFilters: [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: [
+                {
+                  scheme: "https",
+                  host: webHost,
+                  pathPrefix: "/onboard",
+                },
+              ],
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
+        }
+      : {}),
   },
   androidStatusBar: {
     barStyle: "light-content",
@@ -56,8 +87,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-splash-screen",
       {
         image: "./assets/images/splash-icon.png",
+        imageWidth: 250,
         resizeMode: "contain",
-        backgroundColor: "#0D1B3E",
+        backgroundColor: "#070D1F",
       },
     ],
   ],
@@ -65,7 +97,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
   },
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL,
+    apiUrl:
+      process.env.EXPO_PUBLIC_API_URL ?? "https://jnic-management.onrender.com",
     eas: {
       projectId: "d18a0041-c623-41a7-b08a-186ba44831b2",
     },

@@ -90,3 +90,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 export function useTheme() {
   return useContext(ThemeContext);
 }
+
+export function useThemedStyles<T>(createStyles: (palette: ThemeColors) => T) {
+  const { palette } = useTheme();
+  return useMemo(
+    () => ({ palette, styles: createStyles(palette) }),
+    [palette, createStyles],
+  );
+}

@@ -18,7 +18,9 @@ import { showAppAlert } from "@/src/components/premium/app-alert";
 import { InlineNotice } from "@/src/components/premium/states";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
-import { colors, spacing, typography } from "@/src/theme/tokens";
+import { spacing, typography, type ThemeColors } from "@/src/theme/tokens";
+import { useThemedStyles } from "@/src/theme/theme-context";
+
 
 export type CreateKind = "region" | "state" | "zone" | "district" | "branch" | null;
 
@@ -35,6 +37,7 @@ export function CreateUnitSheet({
   onClose: () => void;
   onCreated: () => Promise<void> | void;
 }) {
+  const { palette, styles } = useThemedStyles(createStyles);
   const [regionName, setRegionName] = useState("");
   const [stateName, setStateName] = useState<string>(NIGERIAN_STATES[0] ?? "");
   const [stateRegionId, setStateRegionId] = useState("");
@@ -166,10 +169,31 @@ export function CreateUnitSheet({
     visible={kind !== null}
     onClose={requestClose}
     scrollable
+    footer={
+      <>
+        {formError ? <InlineNotice message={formError} /> : null}
+        <View style={styles.modalActions}>
+          <View style={{ flex: 1 }}>
+            <GhostButton
+              label="Cancel"
+              onPress={requestClose}
+              disabled={busy}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label="Create"
+              loading={busy}
+              onPress={() => void submitCreate()}
+            />
+          </View>
+        </View>
+      </>
+    }
   >
     <SheetHeader
       title={`Create ${kind ?? ""}`}
-      subtitle="Add a new unit to the JNIC hierarchy."
+      subtitle="Add this unit to the central territory registry."
       onClose={requestClose}
       closeDisabled={busy}
     />
@@ -353,32 +377,14 @@ export function CreateUnitSheet({
       </>
     ) : null}
 
-    {formError ? <InlineNotice message={formError} /> : null}
-
-    <View style={styles.modalActions}>
-      <View style={{ flex: 1 }}>
-        <GhostButton
-          label="Cancel"
-          onPress={requestClose}
-          disabled={busy}
-        />
-      </View>
-      <View style={{ flex: 1 }}>
-        <PrimaryButton
-          label="Create"
-          loading={busy}
-          onPress={() => void submitCreate()}
-        />
-      </View>
-    </View>
   </BottomSheet>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   label: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -389,11 +395,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderSubtle,
+    borderBottomColor: palette.borderSubtle,
   },
-  optionActive: { backgroundColor: colors.bgSubtle },
-  optionText: { ...typography.body, color: colors.textPrimary },
-  optionTextActive: { fontWeight: "600", color: colors.textPrimary },
+  optionActive: { backgroundColor: palette.bgSubtle },
+  optionText: { ...typography.body, color: palette.textPrimary },
+  optionTextActive: { fontWeight: "600", color: palette.textPrimary },
   modalActions: {
     flexDirection: "row",
     gap: spacing.sm,

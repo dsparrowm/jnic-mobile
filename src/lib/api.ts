@@ -28,7 +28,7 @@ import { emitSessionExpired } from "./session-events";
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
   (Constants.expoConfig?.extra?.apiUrl as string | undefined) ??
-  "http://localhost:4000";
+  "https://jnic-management.onrender.com";
 
 export interface AuthUser {
   id: string;
@@ -89,6 +89,7 @@ export interface UserRecord {
   regionName?: string | null;
   districtName?: string | null;
   directorate?: AuthUser["directorate"];
+  hrAccess?: AuthUser["hrAccess"];
   onboardingTokenExpiry: string | null;
   createdAt: string;
 }
@@ -112,6 +113,13 @@ export interface PastorRecord {
   zone: PastorOrgRef | null;
   district: PastorOrgRef | null;
   branch: PastorOrgRef | null;
+  directorate: {
+    directorateId: string;
+    directorateName: string;
+    office: string;
+    deskId: string | null;
+    deskName: string | null;
+  } | null;
 }
 
 export interface PastorListSummary {
@@ -361,7 +369,17 @@ export interface OrgTreeResponse {
 
 export interface MonthlySummaryFiling {
   newChurches: number;
+  newMembers?: number;
+  outreachNote?: string | null;
+  pastorTransfers?: number;
+  pastorVacancies?: number;
+  personnelNote?: string | null;
+  welfareCasesOpen?: number;
+  welfareCasesResolved?: number;
   welfareNote: string | null;
+  challengesNote?: string | null;
+  supportRequestNote?: string | null;
+  sensitiveNote?: string | null;
   plansNote: string | null;
   filedAt: string | null;
   filedByName: string | null;
@@ -374,6 +392,7 @@ export interface MonthlySummaryRecord {
   scopeType: string;
   scopeId: string | null;
   scopeName?: string;
+  scopeRelation?: "own" | "incoming";
   status: string;
   returnNote?: string | null;
   returnedAt?: string | null;
@@ -419,6 +438,184 @@ export interface QuarterlyCouncilResponse {
     submitted: number;
     reviewed: number;
   }>;
+}
+
+
+export type EscalationStatus = "OPEN" | "ACKNOWLEDGED" | "ESCALATED" | "RESOLVED" | "CLOSED";
+
+export interface TerritorialEscalationRecord {
+  id: string;
+  kind: "PASTORAL_ISSUE" | "PRAYER_SUPPORT";
+  status: EscalationStatus;
+  content: string;
+  currentScopeType: string;
+  currentScopeId: string;
+  actionable: boolean;
+  report: { id: string; weekOf: string; serviceDate: string };
+  branch: {
+    id: string;
+    name: string;
+    districtName: string | null;
+    zoneName: string | null;
+    stateName: string | null;
+  };
+  acknowledgedByName: string | null;
+  acknowledgedAt: string | null;
+  resolutionNote: string | null;
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+  closureNote: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  escalationNote: string | null;
+  escalatedByName: string | null;
+  escalatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TerritorialEscalationListResponse {
+  items: TerritorialEscalationRecord[];
+  counts: { open: number; resolved: number };
+}
+
+
+
+export type ReportingFollowupStatus = "DUE" | "LATE" | "ESCALATED" | "ACKNOWLEDGED" | "CLOSED";
+export type ReportingCycleType = "WEEKLY_B1" | "MONTHLY_B4";
+
+export interface ReportingFollowupRecord {
+  id: string;
+  cycleType: ReportingCycleType;
+  status: ReportingFollowupStatus;
+  subjectScopeType: string;
+  subjectScopeId: string;
+  subjectLabel: string;
+  periodKey: string;
+  dueAt: string;
+  lateAfter: string;
+  ownerScopeType: string;
+  ownerScopeId: string;
+  ownerLabel: string;
+  actionable: boolean;
+  acknowledgedByName: string | null;
+  acknowledgedAt: string | null;
+  escalatedByName: string | null;
+  escalatedAt: string | null;
+  escalationNote: string | null;
+  closureReason: "FILED" | "MANUAL" | null;
+  closureNote: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportingFollowupListResponse {
+  items: ReportingFollowupRecord[];
+  counts: { open: number; late: number };
+}
+
+
+
+export type CouncilActionKind = "DECISION" | "RESOLUTION" | "FOLLOW_UP";
+export type CouncilActionStatus = "OPEN" | "IN_PROGRESS" | "COMPLETED";
+
+export interface CouncilActionRecord {
+  id: string;
+  kind: CouncilActionKind;
+  title: string;
+  details: string | null;
+  owner: { id: string; name: string; role: Role };
+  dueDate: string;
+  status: CouncilActionStatus;
+  completionNote: string | null;
+  completedByName: string | null;
+  completedAt: string | null;
+  createdByName: string;
+  createdAt: string;
+  canUpdate: boolean;
+}
+
+export interface CouncilWorkflowResponse {
+  quarter: number;
+  year: number;
+  canManage: boolean;
+  meeting: {
+    id: string;
+    minutes: string | null;
+    createdByName: string;
+    updatedAt: string;
+  } | null;
+  actions: CouncilActionRecord[];
+}
+
+export interface CouncilOwnerRecord {
+  id: string;
+  name: string;
+  role: Role;
+  office: string | null;
+  directorateName: string | null;
+}
+
+
+
+export interface AnnualConsolidationMonth {
+  month: number;
+  monthLabel: string;
+  attendance: number;
+  visitors: number;
+  converts: number;
+  income: number;
+  newChurches: number;
+  newMembers: number;
+  pastorTransfers: number;
+  pastorVacancies: number;
+  welfareCasesOpen: number;
+  welfareCasesResolved: number;
+  filed: boolean;
+  filedByName: string | null;
+  hasApprovedData: boolean;
+}
+
+export interface AnnualConsolidationResponse {
+  year: number;
+  label: string;
+  scopeType: string;
+  scopeId: string;
+  scopeName: string;
+  currency: string;
+  generatedAt: string;
+  totals: {
+    attendance: number;
+    visitors: number;
+    converts: number;
+    income: number;
+    newChurches: number;
+    newMembers: number;
+    pastorTransfers: number;
+    pastorVacancies: number;
+    welfareCasesOpen: number;
+    welfareCasesResolved: number;
+  };
+  quarters: Array<{
+    quarter: number;
+    label: string;
+    attendance: number;
+    visitors: number;
+    converts: number;
+    income: number;
+    newChurches: number;
+    monthsFiled: number;
+    monthsDue: number;
+  }>;
+  months: AnnualConsolidationMonth[];
+  compliance: {
+    monthsDue: number;
+    monthsWithApprovedData: number;
+    monthsFiled: number;
+    filingRate: number | null;
+  };
 }
 
 export interface MonthlySummaryPendingResponse {
@@ -623,6 +820,20 @@ export const api = {
     request<AuthResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
+    }),
+
+  validateOnboarding: (token: string) =>
+    request<{
+      valid: boolean;
+      email: string;
+      name: string;
+      expiresAt: string;
+    }>(`/onboarding/validate/${encodeURIComponent(token.trim())}`),
+
+  completeOnboarding: (token: string, password: string) =>
+    request<AuthResponse>("/onboarding/complete", {
+      method: "POST",
+      body: JSON.stringify({ token: token.trim(), password }),
     }),
 
   refresh: (refreshToken: string) =>
@@ -994,16 +1205,109 @@ export const api = {
     }),
   fileMonthlySummary: (
     id: string,
-    body: { newChurches?: number; welfareNote?: string; plansNote?: string },
+    body: {
+      newChurches?: number;
+      newMembers?: number;
+      outreachNote?: string;
+      pastorTransfers?: number;
+      pastorVacancies?: number;
+      personnelNote?: string;
+      welfareCasesOpen?: number;
+      welfareCasesResolved?: number;
+      welfareNote?: string;
+      challengesNote?: string;
+      supportRequestNote?: string;
+      sensitiveNote?: string;
+      plansNote?: string;
+    },
   ) =>
     request<{ id: string; status: string }>(`/summaries/monthly/${id}/file`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  getAnnualConsolidation: (year: number) =>
+    request<AnnualConsolidationResponse>(`/summaries/annual?year=${year}`),
   getQuarterlyCouncil: (quarter: number, year: number) =>
     request<QuarterlyCouncilResponse>(
       `/summaries/quarterly?quarter=${quarter}&year=${year}`,
     ),
+  listEscalations: (status?: EscalationStatus) =>
+    request<TerritorialEscalationListResponse>(
+      `/escalations${status ? `?status=${status}` : ""}`,
+    ),
+  acknowledgeEscalation: (id: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/acknowledge`, { method: "POST" }),
+  resolveEscalation: (id: string, resolutionNote: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ resolutionNote }),
+    }),
+  closeEscalation: (id: string, closureNote?: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/close`, {
+      method: "POST",
+      body: JSON.stringify({ closureNote }),
+    }),
+  escalateEscalation: (id: string, escalationNote?: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/escalate`, {
+      method: "POST",
+      body: JSON.stringify({ escalationNote }),
+    }),
+
+  listReportingFollowups: (status?: ReportingFollowupStatus) =>
+    request<ReportingFollowupListResponse>(
+      `/reporting-followups${status ? `?status=${status}` : ""}`,
+    ),
+  acknowledgeReportingFollowup: (id: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/acknowledge`, { method: "POST" }),
+  closeReportingFollowup: (id: string, closureNote: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/close`, {
+      method: "POST",
+      body: JSON.stringify({ closureNote }),
+    }),
+  escalateReportingFollowup: (id: string, escalationNote?: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/escalate`, {
+      method: "POST",
+      body: JSON.stringify({ escalationNote }),
+    }),
+
+  getCouncilWorkflow: (quarter: number, year: number) =>
+    request<CouncilWorkflowResponse>(`/council?quarter=${quarter}&year=${year}`),
+  listCouncilOwners: () =>
+    request<{ items: CouncilOwnerRecord[] }>("/council/owners"),
+  saveCouncilMinutes: (data: { quarter: number; year: number; minutes: string }) =>
+    request<CouncilWorkflowResponse>("/council/minutes", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  createCouncilAction: (data: {
+    quarter: number;
+    year: number;
+    kind: CouncilActionKind;
+    title: string;
+    details?: string;
+    ownerId: string;
+    dueDate: string;
+  }) =>
+    request<CouncilWorkflowResponse>("/council/actions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateCouncilAction: (
+    id: string,
+    data: Partial<{
+      kind: CouncilActionKind;
+      title: string;
+      details: string;
+      ownerId: string;
+      dueDate: string;
+      status: CouncilActionStatus;
+      completionNote: string;
+    }>,
+  ) =>
+    request<CouncilWorkflowResponse>(`/council/actions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 
   listMonthlySummaries: (month: number, year: number) => {
     const params = new URLSearchParams({

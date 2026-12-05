@@ -71,19 +71,42 @@ export function isHqUser(user: AuthUser | null): boolean {
 }
 
 export function isDistrictPastor(user: AuthUser | null): boolean {
-  return user?.role === "DISTRICT_PASTOR";
+  if (!user) return false;
+  if (user.role === Role.DISTRICT_PASTOR) return true;
+  return (
+    Boolean(user.districtId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR ||
+      user.role === Role.STATE_PASTOR ||
+      user.role === Role.ZONAL_PASTOR)
+  );
 }
 
 export function isRegionalPastor(user: AuthUser | null): boolean {
-  return user?.role === "REGIONAL_PASTOR";
+  if (!user) return false;
+  if (user.role === Role.REGIONAL_PASTOR) return true;
+  return user.role === Role.RESIDENT_PASTOR && Boolean(user.regionId);
 }
 
 export function isZonalPastor(user: AuthUser | null): boolean {
-  return user?.role === Role.ZONAL_PASTOR;
+  if (!user) return false;
+  if (user.role === Role.ZONAL_PASTOR) return true;
+  return (
+    Boolean(user.zoneId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR ||
+      user.role === Role.STATE_PASTOR)
+  );
 }
 
 export function isStatePastor(user: AuthUser | null): boolean {
-  return user?.role === Role.STATE_PASTOR;
+  if (!user) return false;
+  if (user.role === Role.STATE_PASTOR) return true;
+  return (
+    Boolean(user.stateId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR)
+  );
 }
 
 export function isBranchPastor(user: AuthUser | null): boolean {
@@ -98,4 +121,104 @@ export function canSubmitWeekly(user: AuthUser | null): boolean {
 export function canLeaveFeedback(user: AuthUser | null): boolean {
   if (!user) return false;
   return canLeaveFeedbackForRole(user.role);
+}
+
+export type HrAccessFlags = {
+  personnel: boolean;
+  welfare: boolean;
+  discipline: boolean;
+  appraisals: boolean;
+};
+
+/** HR desk capabilities. `hrPersonnel` is only a legacy personnel fallback;
+ * desk-specific access must come from the API's hrAccess flags. */
+export function getHrAccess(user: AuthUser | null): HrAccessFlags {
+  return {
+    personnel: user?.hrAccess?.personnel ?? (user?.hrPersonnel === true),
+    welfare: user?.hrAccess?.welfare ?? false,
+    discipline: user?.hrAccess?.discipline ?? false,
+    appraisals: user?.hrAccess?.appraisals ?? false,
+  };
+}
+
+export function canAccessPeople(user: AuthUser | null): boolean {
+  return isAdmin(user) || getHrAccess(user).personnel;
+}
+
+export function canAccessOrg(user: AuthUser | null): boolean {
+  return isAdmin(user);
+}
+
+export function canAccessApprovals(user: AuthUser | null): boolean {
+  return isLeadPastor(user);
+}
+
+export function canAccessSummaries(user: AuthUser | null): boolean {
+  if (!user) return false;
+  if (isHqUser(user)) return true;
+  return isZonalPastor(user) || isStatePastor(user) || isRegionalPastor(user);
+}
+
+export function canAccessAnnual(user: AuthUser | null): boolean {
+  if (!user || isAdmin(user)) return false;
+  return isHqUser(user) || isZonalPastor(user) || isStatePastor(user) || isRegionalPastor(user);
+}
+
+export function canAccessCouncil(user: AuthUser | null): boolean {
+  if (!user || isAdmin(user)) return false;
+  return isHqUser(user) || isRegionalPastor(user) || user.directorate?.office === "DIRECTOR";
+}
+
+export function canAccessCases(user: AuthUser | null): boolean {
+  const access = getHrAccess(user);
+  return isAdmin(user) || access.welfare || access.discipline;
+}
+
+export function canAccessAppraisals(user: AuthUser | null): boolean {
+  return isAdmin(user) || getHrAccess(user).appraisals;
+}
+
+export function canAccessMoves(user: AuthUser | null): boolean {
+  return canAccessPeople(user);
+}
+
+export function canAccessEscalations(user: AuthUser | null): boolean {
+  if (!user || isAdmin(user)) return false;
+  return (
+    isHqUser(user) ||
+    isBranchPastor(user) ||
+    isDistrictPastor(user) ||
+    isZonalPastor(user) ||
+    isStatePastor(user) ||
+    isRegionalPastor(user)
+  );
+}
+
+/** Mobile route authority. This mirrors backend authority for management
+ * surfaces; API guards remain the enforcement boundary. */
+export function canAccessRoute(user: AuthUser | null, pathname: string): boolean {
+  if (!user) return false;
+  const path = pathname.split("?")[0];
+  if (path === "/pastors" || path.startsWith("/pastors/")) return canAccessPeople(user);
+  if (path === "/org" || path.startsWith("/org/")) return canAccessOrg(user) || canAccessPeople(user);
+  if (path === "/approvals" || path.startsWith("/approvals/")) return canAccessApprovals(user);
+  if (path === "/council" || path.startsWith("/council/")) return canAccessCouncil(user);
+  if (path === "/annual" || path.startsWith("/annual/")) return canAccessAnnual(user);
+  if (path === "/summaries" || path.startsWith("/summaries/")) return canAccessSummaries(user);
+  if (path === "/cases" || path.startsWith("/cases/")) return canAccessCases(user);
+  if (path === "/appraisals" || path.startsWith("/appraisals/")) return canAccessAppraisals(user);
+  if (path === "/moves" || path.startsWith("/moves/")) return canAccessMoves(user);
+  if (path === "/library" || path.startsWith("/library/")) return !isAdmin(user) && !isLeadPastor(user);
+  if (path === "/weekly/submit" || path.startsWith("/weekly/submit/")) return canSubmitWeekly(user);
+  if (path === "/weekly/escalations" || path.startsWith("/weekly/escalations/")) return canAccessEscalations(user);
+  if (path === "/weekly/reporting-followups" || path.startsWith("/weekly/reporting-followups/")) return canAccessEscalations(user);
+  if (path.startsWith("/directorates/")) {
+    const directorateId = decodeURIComponent(path.split("/")[2] ?? "");
+    return (
+      canAccessPeople(user) ||
+      user.role === Role.BRANCH_PASTOR ||
+      user.directorate?.directorateId === directorateId
+    );
+  }
+  return true;
 }

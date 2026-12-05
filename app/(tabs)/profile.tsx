@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
@@ -14,14 +15,15 @@ import { ScreenErrorState, ScreenSkeleton } from "@/src/components/premium/state
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { api, ApiError, type UserRecord } from "@/src/lib/api";
 import { buildAssignmentView } from "@/src/lib/assignment";
-import { isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
+import { canAccessPeople, canAccessSummaries, isAdmin, isHqUser } from "@/src/lib/auth";
 import { formatMemberSince, formatRole } from "@/src/lib/format";
 import { useProfilePicture } from "@/src/hooks/use-profile-picture";
 import { useAuth } from "@/src/lib/session";
-import { useTheme } from "@/src/theme/theme-context";
-import { colors, fonts, layout, spacing, typography } from "@/src/theme/tokens";
+import { useTheme, useThemedStyles } from "@/src/theme/theme-context";
+import { fonts, layout, spacing, typography, type ThemeColors } from "@/src/theme/tokens";
 
 export default function ProfileScreen() {
+  const { styles } = useThemedStyles(createStyles);
   const { user, signOut, refreshUser } = useAuth();
   const { isDark, toggleMode, palette } = useTheme();
   const router = useRouter();
@@ -80,7 +82,7 @@ export default function ProfileScreen() {
       label: "Weekly reports",
       onPress: () => router.navigate("/weekly" as never),
     },
-    ...(!isHqUser(user)
+    ...(!isAdmin(user) && !isHqUser(user)
       ? [
           {
             label: "Library",
@@ -88,18 +90,18 @@ export default function ProfileScreen() {
           },
         ]
       : []),
-    ...(isAdmin(user)
+    ...(canAccessPeople(user)
       ? [
           {
-            label: "Pastors",
+            label: "People",
             onPress: () => router.navigate("/pastors" as never),
           },
         ]
       : []),
-    ...(isLeadPastor(user)
+    ...(canAccessSummaries(user)
       ? [
           {
-            label: "Summaries",
+            label: "Monthly reports",
             onPress: () => router.navigate("/summaries" as never),
           },
         ]
@@ -112,9 +114,10 @@ export default function ProfileScreen() {
         title="Profile"
         subtitle={`${formatRole(profile?.role ?? user?.role ?? "BRANCH_PASTOR")} · JNLOP v${appVersion}`}
         crest={(user?.name ?? "JN").slice(0, 2).toUpperCase()}
+        avatarUrl={previewUri ?? profile?.profilePicUrl ?? user?.profilePicUrl}
         onNotifications={() => router.push("/notifications" as never)}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -188,7 +191,7 @@ export default function ProfileScreen() {
                   />
                 ) : null}
                 {assignment.footnote ? (
-                  <Text style={styles.assignmentFootnote}>
+                  <Text style={[styles.assignmentFootnote, { color: palette.textMuted }]}>
                     {assignment.footnote}
                   </Text>
                 ) : null}
@@ -227,18 +230,18 @@ export default function ProfileScreen() {
               />
             </ProfileSection>
 
-            <Text style={styles.footer}>JNLOP · v{appVersion}</Text>
+            <Text style={[styles.footer, { color: palette.textMuted }]}>JNLOP · v{appVersion}</Text>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bgBase,
+    backgroundColor: palette.bgBase,
   },
   flex: {
     flex: 1,
@@ -273,12 +276,12 @@ const styles = StyleSheet.create({
   },
   assignmentFootnote: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     marginTop: spacing.xs,
   },
   footer: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: palette.textMuted,
     textAlign: "center",
     marginTop: spacing.sm,
   },
