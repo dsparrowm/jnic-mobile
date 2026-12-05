@@ -25,6 +25,7 @@ import {
 } from "@repo/types";
 import { api, ApiError, type MyReportTemplate } from "@/src/lib/api";
 import {
+  canAccessAnnual,
   canAccessCouncil,
   canAccessEscalations,
   canAccessSummaries,
@@ -491,6 +492,30 @@ export default function WeeklyIndexScreen() {
                   <Text style={styles.cardTitle}>B5 review and follow-up</Text>
                   <Text style={styles.captionLine}>
                     Council dashboard, minutes, decisions and assigned follow-up
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={palette.textMuted}
+                />
+              </Pressable>
+            </SurfaceCard>
+          ) : null}
+
+          {showTerritory && !loading && canAccessAnnual(user) ? (
+            <SurfaceCard style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open annual territorial consolidation"
+                style={styles.row}
+                onPress={() => router.push("/annual" as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>Annual consolidation</Text>
+                  <Text style={styles.cardTitle}>Year in review</Text>
+                  <Text style={styles.captionLine}>
+                    Approved monthly rollups, quarterly totals and conference-ready sharing
                   </Text>
                 </View>
                 <Ionicons

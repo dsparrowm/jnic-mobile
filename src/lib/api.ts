@@ -558,6 +558,66 @@ export interface CouncilOwnerRecord {
   directorateName: string | null;
 }
 
+
+
+export interface AnnualConsolidationMonth {
+  month: number;
+  monthLabel: string;
+  attendance: number;
+  visitors: number;
+  converts: number;
+  income: number;
+  newChurches: number;
+  newMembers: number;
+  pastorTransfers: number;
+  pastorVacancies: number;
+  welfareCasesOpen: number;
+  welfareCasesResolved: number;
+  filed: boolean;
+  filedByName: string | null;
+  hasApprovedData: boolean;
+}
+
+export interface AnnualConsolidationResponse {
+  year: number;
+  label: string;
+  scopeType: string;
+  scopeId: string;
+  scopeName: string;
+  currency: string;
+  generatedAt: string;
+  totals: {
+    attendance: number;
+    visitors: number;
+    converts: number;
+    income: number;
+    newChurches: number;
+    newMembers: number;
+    pastorTransfers: number;
+    pastorVacancies: number;
+    welfareCasesOpen: number;
+    welfareCasesResolved: number;
+  };
+  quarters: Array<{
+    quarter: number;
+    label: string;
+    attendance: number;
+    visitors: number;
+    converts: number;
+    income: number;
+    newChurches: number;
+    monthsFiled: number;
+    monthsDue: number;
+  }>;
+  months: AnnualConsolidationMonth[];
+  compliance: {
+    monthsDue: number;
+    monthsWithApprovedData: number;
+    monthsFiled: number;
+    filingRate: number | null;
+  };
+}
+
 export interface MonthlySummaryPendingResponse {
   items: MonthlySummaryRecord[];
 }
@@ -1165,6 +1225,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  getAnnualConsolidation: (year: number) =>
+    request<AnnualConsolidationResponse>(`/summaries/annual?year=${year}`),
   getQuarterlyCouncil: (quarter: number, year: number) =>
     request<QuarterlyCouncilResponse>(
       `/summaries/quarterly?quarter=${quarter}&year=${year}`,

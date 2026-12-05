@@ -159,6 +159,11 @@ export function canAccessSummaries(user: AuthUser | null): boolean {
   return isZonalPastor(user) || isStatePastor(user) || isRegionalPastor(user);
 }
 
+export function canAccessAnnual(user: AuthUser | null): boolean {
+  if (!user || isAdmin(user)) return false;
+  return isHqUser(user) || isZonalPastor(user) || isStatePastor(user) || isRegionalPastor(user);
+}
+
 export function canAccessCouncil(user: AuthUser | null): boolean {
   if (!user || isAdmin(user)) return false;
   return isHqUser(user) || isRegionalPastor(user) || user.directorate?.office === "DIRECTOR";
@@ -198,6 +203,7 @@ export function canAccessRoute(user: AuthUser | null, pathname: string): boolean
   if (path === "/org" || path.startsWith("/org/")) return canAccessOrg(user) || canAccessPeople(user);
   if (path === "/approvals" || path.startsWith("/approvals/")) return canAccessApprovals(user);
   if (path === "/council" || path.startsWith("/council/")) return canAccessCouncil(user);
+  if (path === "/annual" || path.startsWith("/annual/")) return canAccessAnnual(user);
   if (path === "/summaries" || path.startsWith("/summaries/")) return canAccessSummaries(user);
   if (path === "/cases" || path.startsWith("/cases/")) return canAccessCases(user);
   if (path === "/appraisals" || path.startsWith("/appraisals/")) return canAccessAppraisals(user);
