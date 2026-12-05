@@ -71,19 +71,42 @@ export function isHqUser(user: AuthUser | null): boolean {
 }
 
 export function isDistrictPastor(user: AuthUser | null): boolean {
-  return user?.role === "DISTRICT_PASTOR";
+  if (!user) return false;
+  if (user.role === Role.DISTRICT_PASTOR) return true;
+  return (
+    Boolean(user.districtId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR ||
+      user.role === Role.STATE_PASTOR ||
+      user.role === Role.ZONAL_PASTOR)
+  );
 }
 
 export function isRegionalPastor(user: AuthUser | null): boolean {
-  return user?.role === "REGIONAL_PASTOR";
+  if (!user) return false;
+  if (user.role === Role.REGIONAL_PASTOR) return true;
+  return user.role === Role.RESIDENT_PASTOR && Boolean(user.regionId);
 }
 
 export function isZonalPastor(user: AuthUser | null): boolean {
-  return user?.role === Role.ZONAL_PASTOR;
+  if (!user) return false;
+  if (user.role === Role.ZONAL_PASTOR) return true;
+  return (
+    Boolean(user.zoneId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR ||
+      user.role === Role.STATE_PASTOR)
+  );
 }
 
 export function isStatePastor(user: AuthUser | null): boolean {
-  return user?.role === Role.STATE_PASTOR;
+  if (!user) return false;
+  if (user.role === Role.STATE_PASTOR) return true;
+  return (
+    Boolean(user.stateId) &&
+    (user.role === Role.RESIDENT_PASTOR ||
+      user.role === Role.REGIONAL_PASTOR)
+  );
 }
 
 export function isBranchPastor(user: AuthUser | null): boolean {

@@ -91,6 +91,7 @@ const INITIAL_ONBOARD = {
   email: "",
   phone: "",
   role: null as Role | null,
+  actingRole: null as Role | null,
   regionId: "",
   stateId: "",
   zoneId: "",
@@ -102,6 +103,44 @@ const INITIAL_ONBOARD = {
   office: "MEMBER",
   serviceUnitId: "",
 };
+
+function validateActingSeatSelection(form: OrgForm): string | null {
+  if (form.actingRole === Role.REGIONAL_PASTOR && !form.regionId) {
+    return "Select the acting region or choose None";
+  }
+  if (form.actingRole === Role.STATE_PASTOR && !form.stateId) {
+    return "Select the acting state or choose None";
+  }
+  if (form.actingRole === Role.ZONAL_PASTOR && !form.zoneId) {
+    return "Select the acting zone or choose None";
+  }
+  if (form.actingRole === Role.DISTRICT_PASTOR && !form.districtId) {
+    return "Select the acting district or choose None";
+  }
+  return null;
+}
+
+function inferActingRole(pastor: PastorRecord): Role | null {
+  if (pastor.role === Role.RESIDENT_PASTOR) {
+    if (pastor.region) return Role.REGIONAL_PASTOR;
+    if (pastor.state) return Role.STATE_PASTOR;
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.REGIONAL_PASTOR) {
+    if (pastor.state) return Role.STATE_PASTOR;
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.STATE_PASTOR) {
+    if (pastor.zone) return Role.ZONAL_PASTOR;
+    if (pastor.district) return Role.DISTRICT_PASTOR;
+  }
+  if (pastor.role === Role.ZONAL_PASTOR && pastor.district) {
+    return Role.DISTRICT_PASTOR;
+  }
+  return null;
+}
 
 const DIRECTORATE_OFFICES = [
   { value: "MEMBER", label: "Member" },
@@ -174,6 +213,7 @@ export default function PastorsScreen() {
   );
   const [reassignForm, setReassignForm] = useState<OrgForm>({
     role: Role.BRANCH_PASTOR,
+    actingRole: null,
     regionId: "",
     stateId: "",
     zoneId: "",
@@ -287,6 +327,11 @@ export default function PastorsScreen() {
       setOnboardError(structuralError);
       return;
     }
+    const actingSeatError = validateActingSeatSelection(onboardForm);
+    if (actingSeatError) {
+      setOnboardError(actingSeatError);
+      return;
+    }
     const deskNeeded =
       onboardForm.office === "DESK_HEAD" ||
       onboardForm.office === "DEPUTY_DESK_HEAD";
@@ -347,6 +392,11 @@ export default function PastorsScreen() {
     });
     if (structuralError) {
       setReassignError(structuralError);
+      return;
+    }
+    const actingSeatError = validateActingSeatSelection(reassignForm);
+    if (actingSeatError) {
+      setReassignError(actingSeatError);
       return;
     }
     setReassignBusy(true);
@@ -436,6 +486,7 @@ export default function PastorsScreen() {
     setActionPastor(null);
     const next = {
       role: pastor.role,
+      actingRole: inferActingRole(pastor),
       regionId: pastor.region?.id ?? "",
       stateId: pastor.state?.id ?? "",
       zoneId: pastor.zone?.id ?? "",
