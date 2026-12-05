@@ -440,6 +440,45 @@ export interface QuarterlyCouncilResponse {
   }>;
 }
 
+
+export type EscalationStatus = "OPEN" | "ACKNOWLEDGED" | "ESCALATED" | "RESOLVED" | "CLOSED";
+
+export interface TerritorialEscalationRecord {
+  id: string;
+  kind: "PASTORAL_ISSUE" | "PRAYER_SUPPORT";
+  status: EscalationStatus;
+  content: string;
+  currentScopeType: string;
+  currentScopeId: string;
+  actionable: boolean;
+  report: { id: string; weekOf: string; serviceDate: string };
+  branch: {
+    id: string;
+    name: string;
+    districtName: string | null;
+    zoneName: string | null;
+    stateName: string | null;
+  };
+  acknowledgedByName: string | null;
+  acknowledgedAt: string | null;
+  resolutionNote: string | null;
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+  closureNote: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  escalationNote: string | null;
+  escalatedByName: string | null;
+  escalatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TerritorialEscalationListResponse {
+  items: TerritorialEscalationRecord[];
+  counts: { open: number; resolved: number };
+}
+
 export interface MonthlySummaryPendingResponse {
   items: MonthlySummaryRecord[];
 }
@@ -1051,6 +1090,27 @@ export const api = {
     request<QuarterlyCouncilResponse>(
       `/summaries/quarterly?quarter=${quarter}&year=${year}`,
     ),
+  listEscalations: (status?: EscalationStatus) =>
+    request<TerritorialEscalationListResponse>(
+      `/escalations${status ? `?status=${status}` : ""}`,
+    ),
+  acknowledgeEscalation: (id: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/acknowledge`, { method: "POST" }),
+  resolveEscalation: (id: string, resolutionNote: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ resolutionNote }),
+    }),
+  closeEscalation: (id: string, closureNote?: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/close`, {
+      method: "POST",
+      body: JSON.stringify({ closureNote }),
+    }),
+  escalateEscalation: (id: string, escalationNote?: string) =>
+    request<TerritorialEscalationRecord>(`/escalations/${id}/escalate`, {
+      method: "POST",
+      body: JSON.stringify({ escalationNote }),
+    }),
 
   listMonthlySummaries: (month: number, year: number) => {
     const params = new URLSearchParams({

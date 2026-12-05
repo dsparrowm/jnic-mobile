@@ -172,6 +172,18 @@ export function canAccessMoves(user: AuthUser | null): boolean {
   return canAccessPeople(user);
 }
 
+export function canAccessEscalations(user: AuthUser | null): boolean {
+  if (!user || isAdmin(user)) return false;
+  return (
+    isHqUser(user) ||
+    isBranchPastor(user) ||
+    isDistrictPastor(user) ||
+    isZonalPastor(user) ||
+    isStatePastor(user) ||
+    isRegionalPastor(user)
+  );
+}
+
 /** Mobile route authority. This mirrors backend authority for management
  * surfaces; API guards remain the enforcement boundary. */
 export function canAccessRoute(user: AuthUser | null, pathname: string): boolean {
@@ -187,6 +199,7 @@ export function canAccessRoute(user: AuthUser | null, pathname: string): boolean
   if (path === "/moves" || path.startsWith("/moves/")) return canAccessMoves(user);
   if (path === "/library" || path.startsWith("/library/")) return !isAdmin(user) && !isLeadPastor(user);
   if (path === "/weekly/submit" || path.startsWith("/weekly/submit/")) return canSubmitWeekly(user);
+  if (path === "/weekly/escalations" || path.startsWith("/weekly/escalations/")) return canAccessEscalations(user);
   if (path.startsWith("/directorates/")) {
     const directorateId = decodeURIComponent(path.split("/")[2] ?? "");
     return (

@@ -25,6 +25,7 @@ import {
 } from "@repo/types";
 import { api, ApiError, type MyReportTemplate } from "@/src/lib/api";
 import {
+  canAccessEscalations,
   canAccessSummaries,
   canSubmitWeekly,
   isDistrictPastor,
@@ -426,6 +427,30 @@ export default function WeeklyIndexScreen() {
                 />
               ) : null}
             </>
+          ) : null}
+
+          {showTerritory && !loading && canAccessEscalations(user) ? (
+            <SurfaceCard style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open territorial care queue"
+                style={styles.row}
+                onPress={() => router.push("/weekly/escalations" as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>Territorial care</Text>
+                  <Text style={styles.cardTitle}>Issues and support queue</Text>
+                  <Text style={styles.captionLine}>
+                    Acknowledge, escalate or resolve needs raised in weekly reports
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={palette.textMuted}
+                />
+              </Pressable>
+            </SurfaceCard>
           ) : null}
 
           {showTerritory && !loading && canOpenMonthlySummaries ? (
