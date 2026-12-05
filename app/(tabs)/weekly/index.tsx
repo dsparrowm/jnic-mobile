@@ -25,6 +25,7 @@ import {
 } from "@repo/types";
 import { api, ApiError, type MyReportTemplate } from "@/src/lib/api";
 import {
+  canAccessSummaries,
   canSubmitWeekly,
   isDistrictPastor,
   isHqUser,
@@ -120,6 +121,7 @@ export default function WeeklyIndexScreen() {
   const autoForwardRequested = useRef(false);
 
   const canSubmit = canSubmitWeekly(user);
+  const canOpenMonthlySummaries = canAccessSummaries(user);
   const isAdmin = user?.role === "ADMIN";
   const member = user?.role === "MEMBER";
   const districtPastor = isDistrictPastor(user);
@@ -424,6 +426,30 @@ export default function WeeklyIndexScreen() {
                 />
               ) : null}
             </>
+          ) : null}
+
+          {showTerritory && !loading && canOpenMonthlySummaries ? (
+            <SurfaceCard style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open monthly territory reports"
+                style={styles.row}
+                onPress={() => router.push("/summaries" as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>Monthly territory report</Text>
+                  <Text style={styles.cardTitle}>File or review B4</Text>
+                  <Text style={styles.captionLine}>
+                    Consolidated monthly reporting · due by the 7th
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={palette.textMuted}
+                />
+              </Pressable>
+            </SurfaceCard>
           ) : null}
 
           {showTerritory && !isAdmin && !member ? (

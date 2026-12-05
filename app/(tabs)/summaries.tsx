@@ -8,14 +8,18 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { Role } from "@repo/types";
 import {
   api,
   ApiError,
   type MonthlySummaryRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
-import { isHqUser } from "@/src/lib/auth";
+import {
+  isHqUser,
+  isRegionalPastor,
+  isStatePastor,
+  isZonalPastor,
+} from "@/src/lib/auth";
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { EmptyState, Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
@@ -64,32 +68,19 @@ export default function SummariesScreen() {
   // (e.g. a regional pastor with a stateId files that state's B4).
   function canFile(item: MonthlySummaryRecord): boolean {
     if (!user) return false;
-    if (item.filing?.filedAt || item.status === "APPROVED") return false;
-    const scopeRoles: Role[] = [
-      Role.DISTRICT_PASTOR,
-      Role.ZONAL_PASTOR,
-      Role.STATE_PASTOR,
-      Role.REGIONAL_PASTOR,
-    ];
-    const holdsScopeRole = scopeRoles.includes(user.role);
+    if (item.filing?.filedAt) return false;
     if (item.scopeType === "ZONE") {
-      return (
-        user.role !== Role.DISTRICT_PASTOR &&
-        user.role !== Role.BRANCH_PASTOR &&
-        holdsScopeRole &&
-        user.zoneId === item.scopeId
-      );
+      return isZonalPastor(user) && user.zoneId === item.scopeId;
     }
     if (item.scopeType === "STATE") {
-      return (
-        (user.role === Role.STATE_PASTOR || user.role === Role.REGIONAL_PASTOR) &&
-        user.stateId === item.scopeId
-      );
+      return isStatePastor(user) && user.stateId === item.scopeId;
     }
     if (item.scopeType === "REGION") {
-      return user.role === Role.REGIONAL_PASTOR && user.regionId === item.scopeId;
+      return isRegionalPastor(user) && user.regionId === item.scopeId;
     }
-    if (item.scopeType === "HQ") return isHqUser(user);
+    if (item.scopeType === "HQ") {
+      return isHqUser(user) && item.status !== "APPROVED";
+    }
     return false;
   }
 
@@ -150,8 +141,12 @@ export default function SummariesScreen() {
   return (
     <View style={styles.root}>
       <PremiumHeader
-        title="Summaries"
-        subtitle="National monthly rollups"
+        title="Monthly reports"
+        subtitle={
+          isHqUser(user)
+            ? "National monthly rollups"
+            : "Territory B4 consolidation · due by the 7th"
+        }
         icon="stats-chart"
         right={
           isHqUser(user) ? (
@@ -209,14 +204,28 @@ export default function SummariesScreen() {
                   {item.scopeName ?? item.scopeType}
                 </Text>
                 <StatusPill
-                  label={humanizeStatus(item.status)}
-                  tone={item.status === "APPROVED" ? "success" : "warning"}
+                  label={
+                    item.scopeType === "HQ"
+                      ? humanizeStatus(item.status)
+                      : item.filing?.filedAt
+                        ? "B4 filed"
+                        : "B4 due"
+                  }
+                  tone={
+                    item.scopeType === "HQ"
+                      ? item.status === "APPROVED"
+                        ? "success"
+                        : "warning"
+                      : item.filing?.filedAt
+                        ? "success"
+                        : "warning"
+                  }
                 />
               </View>
               <Text style={styles.cardMeta}>
                 {MONTH_NAMES[item.month - 1]} {item.year}
                 {item.reportingRate != null
-                  ? ` · ${item.reportingRate}% branches filed`
+                  ? ` · ${item.reportingRate}% branches reported`
                   : ""}
               </Text>
               {item.scopeType !== "BRANCH" ? (
@@ -262,6 +271,18 @@ export default function SummariesScreen() {
         visible={!!filing}
         onClose={() => setFiling(null)}
         scrollable
+        footer={
+          filing ? (
+            <>
+              <PrimaryButton
+                label={saving ? "Filing…" : "File B4 report"}
+                onPress={sendFiling}
+                loading={saving}
+              />
+              <GhostButton label="Cancel" onPress={() => setFiling(null)} />
+            </>
+          ) : null
+        }
       >
         {filing ? (
           <View style={styles.filingSheet}>
@@ -291,12 +312,6 @@ export default function SummariesScreen() {
               multiline
               placeholder="Outreaches, openings, initiatives…"
             />
-            <PrimaryButton
-              label={saving ? "Filing…" : "File B4 report"}
-              onPress={sendFiling}
-              loading={saving}
-            />
-            <GhostButton label="Cancel" onPress={() => setFiling(null)} />
           </View>
         ) : null}
       </BottomSheet>

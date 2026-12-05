@@ -15,7 +15,7 @@ import { ScreenErrorState, ScreenSkeleton } from "@/src/components/premium/state
 import { showAppAlert } from "@/src/components/premium/app-alert";
 import { api, ApiError, type UserRecord } from "@/src/lib/api";
 import { buildAssignmentView } from "@/src/lib/assignment";
-import { canAccessPeople, isAdmin, isHqUser, isLeadPastor } from "@/src/lib/auth";
+import { canAccessPeople, canAccessSummaries, isAdmin, isHqUser } from "@/src/lib/auth";
 import { formatMemberSince, formatRole } from "@/src/lib/format";
 import { useProfilePicture } from "@/src/hooks/use-profile-picture";
 import { useAuth } from "@/src/lib/session";
@@ -98,10 +98,10 @@ export default function ProfileScreen() {
           },
         ]
       : []),
-    ...(isLeadPastor(user)
+    ...(canAccessSummaries(user)
       ? [
           {
-            label: "Summaries",
+            label: "Monthly reports",
             onPress: () => router.navigate("/summaries" as never),
           },
         ]

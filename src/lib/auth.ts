@@ -154,7 +154,9 @@ export function canAccessApprovals(user: AuthUser | null): boolean {
 }
 
 export function canAccessSummaries(user: AuthUser | null): boolean {
-  return Boolean(user) && user?.role !== Role.MEMBER;
+  if (!user) return false;
+  if (isHqUser(user)) return true;
+  return isZonalPastor(user) || isStatePastor(user) || isRegionalPastor(user);
 }
 
 export function canAccessCases(user: AuthUser | null): boolean {
