@@ -97,7 +97,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     typedRoutes: true,
   },
   extra: {
-    apiUrl: process.env.EXPO_PUBLIC_API_URL,
+    apiUrl:
+      process.env.EXPO_PUBLIC_API_URL ?? "https://jnic-management.onrender.com",
     eas: {
       projectId: "d18a0041-c623-41a7-b08a-186ba44831b2",
     },

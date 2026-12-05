@@ -28,7 +28,7 @@ import { emitSessionExpired } from "./session-events";
 const API_URL =
   process.env.EXPO_PUBLIC_API_URL ??
   (Constants.expoConfig?.extra?.apiUrl as string | undefined) ??
-  "http://localhost:4000";
+  "https://jnic-management.onrender.com";
 
 export interface AuthUser {
   id: string;
