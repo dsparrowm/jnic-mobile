@@ -150,10 +150,10 @@ export function PastorHome({ user }: { user: AuthUser }) {
   const directorateReportType =
     user.directorate?.office === "DIRECTOR" ||
     user.directorate?.office === "DEPUTY_DIRECTOR"
-      ? "D4"
+      ? "Monthly Directorate Report"
       : user.directorate?.office === "DESK_HEAD" ||
           user.directorate?.office === "DEPUTY_DESK_HEAD"
-        ? "D3"
+        ? "Monthly Desk Report"
         : null;
   const zoneIn = data?.zone
     ? `${data.zone.branches.filter((b) => b.report).length}/${data.zone.branches.length}`
@@ -388,13 +388,13 @@ export function PastorHome({ user }: { user: AuthUser }) {
             <>
               <RollupCorridorCard
                 title={`Directorate Ladder · ${directorateLabel}`}
-                pillLabel="D1 → D4 Cycle"
+                pillLabel="Unit → directorate"
                 fillPercent={62}
                 stops={[
-                  { label: "D1 Unit", stat: "Mon 12:00", state: "done", code: "D1" },
-                  { label: "D2 Mo.", stat: "3rd", state: "done", code: "D2" },
-                  { label: "D3 Desk", stat: "5th", state: "done", code: "D3" },
-                  { label: "D4 Dir.", stat: "7th", state: "active", code: "D4" },
+                  { label: "Weekly unit", stat: "Mon 12:00", state: "done", code: "1" },
+                  { label: "Monthly unit", stat: "3rd", state: "done", code: "2" },
+                  { label: "Monthly desk", stat: "5th", state: "done", code: "3" },
+                  { label: "Directorate", stat: "7th", state: "active", code: "4" },
                 ]}
               />
               <DirectorateCard user={user} />

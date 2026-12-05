@@ -326,7 +326,7 @@ export interface CorridorStop {
   code?: string;
 }
 
-/** Live Rollup Corridor (Branch → Zone → State → HQ) and Directorate Ladder (D1 → D4). */
+/** Live Rollup Corridor (Branch → Zone → State → HQ) and Directorate Ladder. */
 export function RollupCorridorCard({
   title,
   pillLabel,

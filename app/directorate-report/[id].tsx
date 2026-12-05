@@ -10,6 +10,7 @@ import {
   type TemplateReportRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
+import { friendlyFieldLabel, templateRoute, templateTitle } from "@/src/lib/report-template-labels";
 import { Field, GhostButton, KeyboardAwareScrollView, PrimaryButton } from "@/src/components/ui";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
@@ -155,7 +156,7 @@ export default function DirectorateReportDetailScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <WeeklyStackBar
-        title={report?.template.code ?? "Report"}
+        title={report ? templateTitle(report.template) : "Report"}
         subtitle={report ? `${report.template.directorate.name} · ${report.periodKey}` : "Directorate report"}
       />
       {loading ? (
@@ -174,8 +175,9 @@ export default function DirectorateReportDetailScreen() {
               <View style={styles.heroTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.kicker}>{report.template.directorate.name}</Text>
-                  <Text style={styles.title}>{report.template.name}</Text>
+                  <Text style={styles.title}>{templateTitle(report.template)}</Text>
                   <Text style={styles.meta}>{scopeLine(report)} · {report.periodKey}</Text>
+                  {templateRoute(report.template) ? <Text style={styles.routeText}>{templateRoute(report.template)}</Text> : null}
                 </View>
                 <StatusPill label={statusLabel(report.status)} tone={statusTone(report.status)} />
               </View>
@@ -202,7 +204,7 @@ export default function DirectorateReportDetailScreen() {
                   {fields.map((field) => (
                     <Field
                       key={field.key}
-                      label={field.label}
+                      label={friendlyFieldLabel(field.label)}
                       value={answers[field.key] ?? ""}
                       onChangeText={(text: string) =>
                         setAnswers((current) => ({ ...current, [field.key]: text }))
@@ -217,7 +219,7 @@ export default function DirectorateReportDetailScreen() {
               ) : (
                 fields.map((field, index) => (
                   <View key={field.key} style={[styles.answerRow, index > 0 && styles.answerDivider]}>
-                    <Text style={styles.answerLabel}>{field.label}</Text>
+                    <Text style={styles.answerLabel}>{friendlyFieldLabel(field.label)}</Text>
                     <Text style={styles.answerValue}>{displayValue(report.data?.[field.key])}</Text>
                   </View>
                 ))
@@ -324,6 +326,7 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   },
   title: { ...typography.title2, color: palette.textPrimary },
   meta: { ...typography.footnote, color: palette.textMuted, lineHeight: 18 },
+  routeText: { ...typography.caption, color: palette.goldText, fontFamily: fonts.medium, marginTop: 2 },
   card: { padding: spacing.md },
   returnCard: {
     padding: spacing.md,

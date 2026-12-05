@@ -10,6 +10,7 @@ import {
   type TemplateReportRecord,
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
+import { friendlyFieldLabel, templateDueLabel, templatePurpose, templateRoute, templateTitle } from "@/src/lib/report-template-labels";
 import { Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
@@ -36,15 +37,6 @@ function periodKeyFor(cadence: MyReportTemplate["cadence"]): string {
   return String(y);
 }
 
-function cadenceLabel(t: MyReportTemplate): string {
-  const due =
-    t.cadence === "WEEKLY"
-      ? "Mondays"
-      : t.dueDay
-        ? `${t.dueDay}${t.dueDay === 3 ? "rd" : "th"} monthly`
-        : t.cadence.toLowerCase();
-  return `${t.code} · ${due}`;
-}
 
 export default function DutiesScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
@@ -151,7 +143,7 @@ export default function DutiesScreen() {
                 <Pressable
                   key={r.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Review ${r.template.name}`}
+                  accessibilityLabel={`Review ${templateTitle(r.template)}`}
                   onPress={() => router.push(`/directorate-report/${r.id}` as never)}
                   style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
                 >
@@ -159,10 +151,11 @@ export default function DutiesScreen() {
                     <View style={styles.cardTop}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.cardTitle}>
-                          {r.template.code} — {r.template.name}
+                          {templateTitle(r.template)}
                         </Text>
                         <Text style={styles.cardMeta}>
                           {r.template.directorate.name} · {r.periodKey}
+                          {templateRoute(r.template) ? ` · ${templateRoute(r.template)}` : ""}
                           {r.serviceUnit
                             ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
                             : r.desk
@@ -198,8 +191,8 @@ export default function DutiesScreen() {
               }
               body={
                 user.directorate
-                  ? "This seat has no reports due right now. Unit coordinators file D1/D2, desk heads file D3, and directors file D4–D6."
-                  : "D1–D6 reports appear here once HQ seats you in a directorate — as a unit coordinator, desk head or director. Your territorial (branch/zone/state) reports stay on the Weekly tab."
+                  ? "This seat has no reports due right now. Unit coordinators file service-unit reports, desk heads file desk reports, and directors file directorate, council and annual reports."
+                  : "Your service-unit, desk, directorate, council and annual reports will appear here once HQ seats you in a directorate. Your territorial (branch/zone/state) reports stay on the Weekly tab."
               }
             />
           ) : (
@@ -207,9 +200,12 @@ export default function DutiesScreen() {
               <SurfaceCard key={t.id} style={styles.card}>
                 <View style={styles.cardTop}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{t.name}</Text>
+                    <Text style={styles.cardTitle}>{templateTitle(t)}</Text>
                     <Text style={styles.cardMeta}>
-                      {t.directorate.name} · {cadenceLabel(t)}
+                      {t.directorate.name}{templateRoute(t) ? ` · ${templateRoute(t)}` : ""}
+                    </Text>
+                    <Text style={styles.dueText}>
+                      {templateDueLabel(t)}{templatePurpose(t) ? ` · ${templatePurpose(t)}` : ""}
                     </Text>
                   </View>
                   <PrimaryButton
@@ -233,7 +229,7 @@ export default function DutiesScreen() {
                 <Pressable
                   key={r.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open ${r.template.name} submission`}
+                  accessibilityLabel={`Open ${templateTitle(r.template)} submission`}
                   onPress={() => router.push(`/directorate-report/${r.id}` as never)}
                   style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
                 >
@@ -241,7 +237,7 @@ export default function DutiesScreen() {
                     <View style={styles.cardTop}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.cardTitle}>
-                          {r.template.code} — {r.periodKey}
+                          {templateTitle(r.template)} — {r.periodKey}
                         </Text>
                         <Text style={styles.cardMeta}>
                           {r.template.directorate.name} · {r.status.replace(/_/g, " ").toLowerCase()}
@@ -268,10 +264,10 @@ export default function DutiesScreen() {
         {submitting ? (
           <View>
             <SheetHeader
-              title={submitting.name}
+              title={templateTitle(submitting)}
               subtitle={`${submitting.directorate.name} · ${periodKeyFor(
                 submitting.cadence,
-              )}`}
+              )}${templateRoute(submitting) ? ` · ${templateRoute(submitting)}` : ""}`}
               onClose={() => setSubmitting(null)}
             />
             {submitting.scopes.length > 1 ? (
@@ -300,7 +296,7 @@ export default function DutiesScreen() {
             {submitting.fields.map((f) => (
               <Field
                 key={f.key}
-                label={f.label}
+                label={friendlyFieldLabel(f.label)}
                 value={answers[f.key] ?? ""}
                 onChangeText={(text: string) =>
                   setAnswers((a) => ({ ...a, [f.key]: text }))
@@ -349,6 +345,7 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
     color: palette.textPrimary,
   },
   cardMeta: { ...typography.caption, color: palette.textMuted },
+  dueText: { ...typography.caption, color: palette.goldText, marginTop: 3, lineHeight: 17 },
   scope: { ...typography.caption, color: palette.textMuted },
   dataRow: { ...typography.body, color: palette.textPrimary },
   dataKey: { fontFamily: fonts.medium, textTransform: "capitalize" },
