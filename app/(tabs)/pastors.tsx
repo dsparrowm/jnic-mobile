@@ -113,6 +113,8 @@ const STATUS_OPTIONS = [
 
 const ROLE_OPTIONS = [
   { label: "All roles", value: undefined },
+  { label: "Senior", value: Role.SENIOR_PASTOR },
+  { label: "Resident", value: Role.RESIDENT_PASTOR },
   { label: "Regional", value: Role.REGIONAL_PASTOR },
   { label: "State", value: Role.STATE_PASTOR },
   { label: "Zonal", value: Role.ZONAL_PASTOR },
@@ -300,7 +302,7 @@ export default function PastorsScreen() {
       setOnboardOpen(false);
       setOnboardForm(INITIAL_ONBOARD);
       await load();
-      void showAppAlert("Invite sent", "Onboarding email queued for the pastor.");
+      void showAppAlert("Invite sent", "Onboarding email queued for the person.");
     } catch (err) {
       setOnboardError(err instanceof ApiError ? err.message : "Onboard failed");
     } finally {
@@ -379,7 +381,7 @@ export default function PastorsScreen() {
     void (async () => {
       const discard = await showAppAlert(
         "Discard changes?",
-        "This pastor’s assignment will not be updated.",
+        "This person’s assignment will not be updated.",
         { confirmLabel: "Discard", cancelLabel: "Keep editing", destructive: true },
       );
       if (discard) setReassignPastor(null);
@@ -426,7 +428,7 @@ export default function PastorsScreen() {
     setActionPastor(null);
     void (async () => {
       const ok = await showAppAlert(
-        "Deactivate pastor?",
+        "Deactivate account?",
         `${pastor.name} will lose access immediately.`,
         { confirmLabel: "Deactivate", cancelLabel: "Cancel", destructive: true },
       );
@@ -463,7 +465,7 @@ export default function PastorsScreen() {
           canManage ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Onboard pastor"
+              accessibilityLabel="Onboard person"
               style={styles.onboardBtn}
               onPress={() => setOnboardOpen(true)}
             >
@@ -549,8 +551,8 @@ export default function PastorsScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              title="No pastors found"
-              body="Try another filter or onboard someone new."
+              title="No people found"
+              body="Try another filter or onboard someone."
             />
           }
           renderItem={({ item, index }) => (
@@ -651,7 +653,7 @@ export default function PastorsScreen() {
           title={
             onboardForm.role === Role.MEMBER ? "Onboard member" : "Onboard pastor"
           }
-          subtitle="Send a secure setup invitation."
+          subtitle="Send a secure setup invitation to the national register."
           onClose={requestCloseOnboard}
           closeDisabled={onboardBusy}
         />
@@ -830,7 +832,7 @@ export default function PastorsScreen() {
         scrollable
       >
         <SheetHeader
-          title={`Reassign ${reassignPastor?.name ?? "pastor"}`}
+          title={`Reassign ${reassignPastor?.name ?? "person"}`}
           subtitle="Update role and organisation assignment."
           onClose={requestCloseReassign}
           closeDisabled={reassignBusy}
