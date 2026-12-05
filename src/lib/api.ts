@@ -113,6 +113,13 @@ export interface PastorRecord {
   zone: PastorOrgRef | null;
   district: PastorOrgRef | null;
   branch: PastorOrgRef | null;
+  directorate: {
+    directorateId: string;
+    directorateName: string;
+    office: string;
+    deskId: string | null;
+    deskName: string | null;
+  } | null;
 }
 
 export interface PastorListSummary {

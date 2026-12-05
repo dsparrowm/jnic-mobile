@@ -67,6 +67,13 @@ function formatRole(role: string) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function formatOffice(office: string) {
+  return office
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function statusTone(status: string): "success" | "warning" | "neutral" {
   switch (status) {
     case UserStatus.ACTIVE:
@@ -83,19 +90,20 @@ const INITIAL_ONBOARD = {
   name: "",
   email: "",
   phone: "",
-  role: Role.BRANCH_PASTOR as Role,
+  role: null as Role | null,
   regionId: "",
   stateId: "",
   zoneId: "",
   districtId: "",
   branchId: "",
+  hasDirectorateSeat: false,
   directorateId: "",
   deskId: "",
   office: "MEMBER",
   serviceUnitId: "",
 };
 
-const MEMBER_OFFICES = [
+const DIRECTORATE_OFFICES = [
   { value: "MEMBER", label: "Member" },
   { value: "DESK_HEAD", label: "Desk Head" },
   { value: "DEPUTY_DESK_HEAD", label: "Deputy Desk Head" },
@@ -237,10 +245,9 @@ export default function PastorsScreen() {
     return () => clearTimeout(t);
   }, [load]);
 
-  // Lazy-load directorate + unit options when onboarding a MEMBER.
+  // Lazy-load directorate + unit options only while the invite sheet is open.
   useEffect(() => {
-    if (!onboardOpen || onboardForm.role !== Role.MEMBER) return;
-    if (directorates !== null) return;
+    if (!onboardOpen || directorates !== null) return;
     api
       .listDirectorates()
       .then(setDirectorates)
@@ -249,7 +256,7 @@ export default function PastorsScreen() {
       .listAllServiceUnits()
       .then(setServiceUnits)
       .catch(() => setServiceUnits([]));
-  }, [onboardOpen, onboardForm.role, directorates]);
+  }, [onboardOpen, directorates]);
 
   useEffect(() => {
     if (!onboardForm.directorateId) {
@@ -264,7 +271,12 @@ export default function PastorsScreen() {
 
   async function submitOnboard() {
     setOnboardError(null);
-    const structuralError = validateOrgAssignmentStructure(onboardForm.role, {
+    if (!onboardForm.role) {
+      setOnboardError("Select the person's authority role");
+      return;
+    }
+    const role = onboardForm.role;
+    const structuralError = validateOrgAssignmentStructure(role, {
       regionId: onboardForm.regionId || null,
       stateId: onboardForm.stateId || null,
       zoneId: onboardForm.zoneId || null,
@@ -275,22 +287,30 @@ export default function PastorsScreen() {
       setOnboardError(structuralError);
       return;
     }
+    const deskNeeded =
+      onboardForm.office === "DESK_HEAD" ||
+      onboardForm.office === "DEPUTY_DESK_HEAD";
+    if (onboardForm.hasDirectorateSeat && !onboardForm.directorateId) {
+      setOnboardError("Select a directorate or choose No directorate");
+      return;
+    }
+    if (onboardForm.directorateId && deskNeeded && !onboardForm.deskId) {
+      setOnboardError("Select the desk this person leads");
+      return;
+    }
     setOnboardBusy(true);
     try {
-      const deskNeeded =
-        onboardForm.office === "DESK_HEAD" ||
-        onboardForm.office === "DEPUTY_DESK_HEAD";
       await api.createOnboardingUser({
         name: onboardForm.name.trim(),
         email: onboardForm.email.trim().toLowerCase(),
         phone: onboardForm.phone.trim() || undefined,
-        role: onboardForm.role,
+        role,
         regionId: onboardForm.regionId || undefined,
         stateId: onboardForm.stateId || undefined,
         zoneId: onboardForm.zoneId || undefined,
         districtId: onboardForm.districtId || undefined,
         branchId: onboardForm.branchId || undefined,
-        ...(onboardForm.directorateId
+        ...(onboardForm.hasDirectorateSeat && onboardForm.directorateId
           ? {
               directorateId: onboardForm.directorateId,
               deskId: deskNeeded ? onboardForm.deskId || undefined : undefined,
@@ -313,7 +333,12 @@ export default function PastorsScreen() {
   async function submitReassign() {
     if (!reassignPastor) return;
     setReassignError(null);
-    const structuralError = validateOrgAssignmentStructure(reassignForm.role, {
+    if (!reassignForm.role) {
+      setReassignError("Select the person's authority role");
+      return;
+    }
+    const role = reassignForm.role;
+    const structuralError = validateOrgAssignmentStructure(role, {
       regionId: reassignForm.regionId || null,
       stateId: reassignForm.stateId || null,
       zoneId: reassignForm.zoneId || null,
@@ -327,7 +352,7 @@ export default function PastorsScreen() {
     setReassignBusy(true);
     try {
       await api.reassignUser(reassignPastor.id, {
-        role: reassignForm.role,
+        role,
         regionId: reassignForm.regionId || null,
         stateId: reassignForm.stateId || null,
         zoneId: reassignForm.zoneId || null,
@@ -589,6 +614,9 @@ export default function PastorsScreen() {
                       : item.state?.name
                         ? ` · ${item.state.name}`
                         : ""}
+                  {item.directorate
+                    ? `\n${formatOffice(item.directorate.office)} · ${item.directorate.directorateName.replace(/\s+Directorate$/, "")}`
+                    : ""}
                 </Text>
               </View>
             </Pressable>
@@ -650,10 +678,8 @@ export default function PastorsScreen() {
         scrollable
       >
         <SheetHeader
-          title={
-            onboardForm.role === Role.MEMBER ? "Onboard member" : "Onboard pastor"
-          }
-          subtitle="Send a secure setup invitation to the national register."
+          title="Onboard person"
+          subtitle="Invite a pastor, worker, or leader to the national register."
           onClose={requestCloseOnboard}
           closeDisabled={onboardBusy}
         />
@@ -684,129 +710,148 @@ export default function PastorsScreen() {
               ...f,
               ...next,
               ...(next.role && next.role !== f.role
-                ? {
-                    directorateId: "",
-                    deskId: "",
-                    office: "MEMBER",
-                    serviceUnitId: "",
-                  }
+                ? { serviceUnitId: "" }
                 : {}),
             }))
           }
         />
-        {onboardForm.role === Role.MEMBER ? (
-          <View style={{ gap: spacing.md }}>
-            <Text style={styles.fieldCaption}>Directorate</Text>
-            <ChipRow wrap>
-              <Chip
-                label="None"
-                active={!onboardForm.directorateId}
-                onPress={() =>
-                  setOnboardForm((f) => ({
-                    ...f,
-                    directorateId: "",
-                    deskId: "",
-                    serviceUnitId: "",
-                  }))
-                }
-              />
-              {(directorates ?? []).map((d) => (
-                <Chip
-                  key={d.id}
-                  label={d.name.replace(/\s+Directorate$/, "")}
-                  active={onboardForm.directorateId === d.id}
-                  onPress={() =>
-                    setOnboardForm((f) => ({
-                      ...f,
-                      directorateId: d.id,
-                      deskId: "",
-                      serviceUnitId: "",
-                    }))
-                  }
-                />
-              ))}
-            </ChipRow>
-            {onboardForm.directorateId ? (
-              <>
-                <Text style={styles.fieldCaption}>Office</Text>
+        <View style={{ gap: spacing.md }}>
+          <Text style={styles.fieldCaption}>Directorate seat (optional)</Text>
+          <Text style={styles.fieldHint}>
+            Assign this when the person serves or leads in a directorate,
+            whether or not they are a pastor.
+          </Text>
+          <ChipRow wrap>
+            <Chip
+              label="No directorate"
+              active={!onboardForm.hasDirectorateSeat}
+              onPress={() =>
+                setOnboardForm((f) => ({
+                  ...f,
+                  hasDirectorateSeat: false,
+                  directorateId: "",
+                  deskId: "",
+                  office: "MEMBER",
+                  serviceUnitId: "",
+                }))
+              }
+            />
+            <Chip
+              label="Assign seat"
+              active={onboardForm.hasDirectorateSeat}
+              onPress={() =>
+                setOnboardForm((f) => ({ ...f, hasDirectorateSeat: true }))
+              }
+            />
+          </ChipRow>
+          {onboardForm.hasDirectorateSeat ? (
+            <View style={{ gap: spacing.md }}>
+              <Text style={styles.fieldCaption}>Directorate</Text>
+              {directorates === null ? (
+                <ActivityIndicator color={palette.gold} />
+              ) : directorates.length === 0 ? (
+                <Text style={styles.fieldHint}>No directorates available.</Text>
+              ) : (
                 <ChipRow wrap>
-                  {MEMBER_OFFICES.map((o) => (
+                  {directorates.map((d) => (
                     <Chip
-                      key={o.value}
-                      label={o.label}
-                      active={onboardForm.office === o.value}
+                      key={d.id}
+                      label={d.name.replace(/\s+Directorate$/, "")}
+                      active={onboardForm.directorateId === d.id}
                       onPress={() =>
                         setOnboardForm((f) => ({
                           ...f,
-                          office: o.value,
+                          directorateId: d.id,
                           deskId: "",
+                          serviceUnitId: "",
                         }))
                       }
                     />
                   ))}
                 </ChipRow>
-                {(onboardForm.office === "DESK_HEAD" ||
-                  onboardForm.office === "DEPUTY_DESK_HEAD") &&
-                directorateDesks.length > 0 ? (
-                  <>
-                    <Text style={styles.fieldCaption}>Desk</Text>
-                    <ChipRow wrap>
-                      {directorateDesks.map((desk) => (
-                        <Chip
-                          key={desk.id}
-                          label={desk.name}
-                          active={onboardForm.deskId === desk.id}
-                          onPress={() =>
-                            setOnboardForm((f) => ({ ...f, deskId: desk.id }))
-                          }
-                        />
-                      ))}
-                    </ChipRow>
-                  </>
-                ) : null}
-                {(() => {
-                  const units = serviceUnits.filter(
-                    (u) =>
-                      u.directorate.id === onboardForm.directorateId &&
-                      u.coordinator === null &&
-                      (!onboardForm.branchId ||
-                        u.branch.id === onboardForm.branchId),
-                  );
-                  return units.length > 0 ? (
+              )}
+              {onboardForm.directorateId ? (
+                <>
+                  <Text style={styles.fieldCaption}>Directorate office</Text>
+                  <ChipRow wrap>
+                    {DIRECTORATE_OFFICES.map((o) => (
+                      <Chip
+                        key={o.value}
+                        label={o.label}
+                        active={onboardForm.office === o.value}
+                        onPress={() =>
+                          setOnboardForm((f) => ({
+                            ...f,
+                            office: o.value,
+                            deskId: "",
+                          }))
+                        }
+                      />
+                    ))}
+                  </ChipRow>
+                  {(onboardForm.office === "DESK_HEAD" ||
+                    onboardForm.office === "DEPUTY_DESK_HEAD") &&
+                  directorateDesks.length > 0 ? (
                     <>
-                      <Text style={styles.fieldCaption}>
-                        Service unit to coordinate (optional)
-                      </Text>
+                      <Text style={styles.fieldCaption}>Desk</Text>
                       <ChipRow wrap>
-                        <Chip
-                          label="None"
-                          active={!onboardForm.serviceUnitId}
-                          onPress={() =>
-                            setOnboardForm((f) => ({ ...f, serviceUnitId: "" }))
-                          }
-                        />
-                        {units.map((u) => (
+                        {directorateDesks.map((desk) => (
                           <Chip
-                            key={u.id}
-                            label={`${u.unitType.name} · ${u.branch.name}`}
-                            active={onboardForm.serviceUnitId === u.id}
+                            key={desk.id}
+                            label={desk.name}
+                            active={onboardForm.deskId === desk.id}
                             onPress={() =>
-                              setOnboardForm((f) => ({
-                                ...f,
-                                serviceUnitId: u.id,
-                                branchId: u.branch.id,
-                              }))
+                              setOnboardForm((f) => ({ ...f, deskId: desk.id }))
                             }
                           />
                         ))}
                       </ChipRow>
                     </>
-                  ) : null;
-                })()}
-              </>
-            ) : null}
-          </View>
-        ) : null}
+                  ) : null}
+                  {(() => {
+                    const units = serviceUnits.filter(
+                      (u) =>
+                        u.directorate.id === onboardForm.directorateId &&
+                        u.coordinator === null &&
+                        (!onboardForm.branchId ||
+                          u.branch.id === onboardForm.branchId),
+                    );
+                    return units.length > 0 ? (
+                      <>
+                        <Text style={styles.fieldCaption}>
+                          Service unit to coordinate (optional)
+                        </Text>
+                        <ChipRow wrap>
+                          <Chip
+                            label="None"
+                            active={!onboardForm.serviceUnitId}
+                            onPress={() =>
+                              setOnboardForm((f) => ({ ...f, serviceUnitId: "" }))
+                            }
+                          />
+                          {units.map((u) => (
+                            <Chip
+                              key={u.id}
+                              label={`${u.unitType.name} · ${u.branch.name}`}
+                              active={onboardForm.serviceUnitId === u.id}
+                              onPress={() =>
+                                setOnboardForm((f) => ({
+                                  ...f,
+                                  serviceUnitId: u.id,
+                                  branchId: u.branch.id,
+                                }))
+                              }
+                            />
+                          ))}
+                        </ChipRow>
+                      </>
+                    ) : null;
+                  })()}
+                </>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
         {onboardError ? <InlineNotice message={onboardError} /> : null}
         <View style={styles.modalActions}>
           <View style={{ flex: 1 }}>
@@ -1017,6 +1062,11 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   fieldCaption: {
     ...typography.caption,
     color: palette.textMuted,
+  },
+  fieldHint: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    marginTop: -spacing.xs,
   },
   row: {
     flexDirection: "row",

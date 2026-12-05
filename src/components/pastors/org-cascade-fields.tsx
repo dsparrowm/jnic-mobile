@@ -18,7 +18,7 @@ function formatRole(role: string) {
 }
 
 export type OrgForm = {
-  role: Role;
+  role: Role | null;
   regionId: string;
   stateId: string;
   zoneId: string;
@@ -125,12 +125,15 @@ export function OrgCascadeFields({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <Text style={styles.fieldCaption}>Role</Text>
+      <Text style={styles.fieldCaption}>Authority role</Text>
+      <Text style={styles.fieldHint}>
+        Choose Member / worker when the person has no pastoral authority.
+      </Text>
       <ChipRow wrap>
         {ONBOARDABLE_ROLES.map((role) => (
           <Chip
             key={role}
-            label={formatRole(role)}
+            label={role === Role.MEMBER ? "Member / worker" : formatRole(role)}
             active={value.role === role}
             onPress={() =>
               onChange({
@@ -313,5 +316,11 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   fieldCaption: {
     ...typography.caption,
     color: palette.textMuted,
+  },
+  fieldHint: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    marginTop: -spacing.xs,
+    marginBottom: spacing.xs,
   },
 });
