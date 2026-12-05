@@ -401,9 +401,13 @@ export default function PastorsScreen() {
     }
     setReassignBusy(true);
     try {
+      const explicitRegionSeat =
+        role === Role.REGIONAL_PASTOR ||
+        (role === Role.RESIDENT_PASTOR &&
+          reassignForm.actingRole === Role.REGIONAL_PASTOR);
       await api.reassignUser(reassignPastor.id, {
         role,
-        regionId: reassignForm.regionId || null,
+        regionId: explicitRegionSeat ? reassignForm.regionId || null : null,
         stateId: reassignForm.stateId || null,
         zoneId: reassignForm.zoneId || null,
         districtId: reassignForm.districtId || null,

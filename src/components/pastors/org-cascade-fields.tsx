@@ -321,6 +321,7 @@ export function OrgCascadeFields({
                 onPress={() =>
                   onChange({
                     ...value,
+                    regionId: "",
                     stateId: state.id,
                     zoneId: "",
                     districtId: "",
