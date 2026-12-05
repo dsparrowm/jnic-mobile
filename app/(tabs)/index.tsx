@@ -1,4 +1,5 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { RefreshControl, StyleSheet, View } from "react-native";
 import { useCallback, useRef } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -114,7 +115,7 @@ function HqHome() {
         onNotifications={openNotifications}
         synced={!refreshError}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -201,7 +202,7 @@ function HqHome() {
             </>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {data && isHqPastor(data.role) ? (
         <FieldExtendedFab

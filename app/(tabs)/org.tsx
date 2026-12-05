@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -405,7 +405,7 @@ export default function OrgScreen() {
       {loading ? (
         <ScreenSkeleton rows={5} />
       ) : view === "directorates" ? (
-        <ScrollView
+        <KeyboardAwareScrollView
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -465,9 +465,9 @@ export default function OrgScreen() {
               </View>
             </Pressable>
           ))}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -519,7 +519,7 @@ export default function OrgScreen() {
               {tree.unassignedStates.map(renderState)}
             </View>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       {canManageOrg && view === "territory" && !loading ? (

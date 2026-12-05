@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import {
   api,
   ApiError,
@@ -176,7 +176,7 @@ export default function CasesScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           {visibleKinds.length > 1 ? (
             <ChipRow>
               {visibleKinds.map((k) => (
@@ -272,7 +272,7 @@ export default function CasesScreen() {
             setSheetError(null);
             setNewOpen(true);
           }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <BottomSheet

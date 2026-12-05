@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
   api,
@@ -72,7 +73,7 @@ export default function MovesScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           <SurfaceCard style={styles.flushCard}>
             {moves.map((m, idx) => {
               const meta = KIND_META[m.kind];
@@ -91,7 +92,7 @@ export default function MovesScreen() {
               );
             })}
           </SurfaceCard>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
     </View>
   );

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { api, ApiError, type QuarterlyCouncilResponse } from "@/src/lib/api";
@@ -108,7 +108,7 @@ export default function CouncilScreen() {
           body="Nothing has rolled up for this quarter yet."
         />
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
           refreshControl={
@@ -215,7 +215,7 @@ export default function CouncilScreen() {
               ))
             )}
           </SurfaceCard>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
     </View>
   );

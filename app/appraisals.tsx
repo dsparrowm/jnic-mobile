@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import {
   api,
   ApiError,
@@ -165,7 +165,7 @@ export default function AppraisalsScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           <ChipRow>
             {PERIODS.map((p) => (
               <Chip
@@ -239,7 +239,7 @@ export default function AppraisalsScreen() {
           </SurfaceCard>
 
           <PrimaryButton label="New appraisal" onPress={() => openSheet(null)} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <BottomSheet

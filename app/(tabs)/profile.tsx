@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
@@ -115,7 +116,7 @@ export default function ProfileScreen() {
         crest={(user?.name ?? "JN").slice(0, 2).toUpperCase()}
         onNotifications={() => router.push("/notifications" as never)}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -231,7 +232,7 @@ export default function ProfileScreen() {
             <Text style={[styles.footer, { color: palette.textMuted }]}>JNLOP · v{appVersion}</Text>
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

@@ -4,12 +4,12 @@ import {
   Keyboard,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { ApiError } from "@/src/lib/api";
@@ -113,7 +113,7 @@ export default function LoginScreen() {
       <View style={styles.orbMid} />
       <View style={styles.orbGold} />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.flex}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -203,7 +203,7 @@ export default function LoginScreen() {
           </View>
         </View>
         <View style={{ height: keyboardOverlap }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -145,7 +146,7 @@ export default function DutiesScreen() {
       {loading ? (
         <ScreenSkeleton />
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         >
           {error ? <InlineNotice message={error} /> : null}
@@ -236,7 +237,7 @@ export default function DutiesScreen() {
               ))}
             </>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <BottomSheet

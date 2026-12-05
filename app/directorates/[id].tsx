@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Role } from "@repo/types";
@@ -368,7 +368,7 @@ export default function DirectorateDetailScreen() {
       ) : !detail ? (
         <EmptyState title="Directorate not found" />
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.body}>
           {detail.mandate ? (
             <SurfaceCard style={styles.padCard}>
               <Text style={styles.mandate}>{detail.mandate}</Text>
@@ -527,7 +527,7 @@ export default function DirectorateDetailScreen() {
           {canManageSeats ? (
             <PrimaryButton label="Assign seat" onPress={openAssign} />
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
 
       <BottomSheet
