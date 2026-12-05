@@ -839,6 +839,9 @@ export default function PastorsScreen() {
                             ...f,
                             office: o.value,
                             deskId: "",
+                            ...(o.value === "MEMBER"
+                              ? {}
+                              : { serviceUnitId: "" }),
                           }))
                         }
                       />
@@ -848,7 +851,7 @@ export default function PastorsScreen() {
                     onboardForm.office === "DEPUTY_DESK_HEAD") &&
                   directorateDesks.length > 0 ? (
                     <>
-                      <Text style={styles.fieldCaption}>Desk</Text>
+                      <Text style={styles.fieldCaption}>Desk they lead</Text>
                       <ChipRow wrap>
                         {directorateDesks.map((desk) => (
                           <Chip
@@ -871,7 +874,7 @@ export default function PastorsScreen() {
                         (!onboardForm.branchId ||
                           u.branch.id === onboardForm.branchId),
                     );
-                    return units.length > 0 ? (
+                    return onboardForm.office === "MEMBER" && units.length > 0 ? (
                       <>
                         <Text style={styles.fieldCaption}>
                           Service unit to coordinate (optional)
