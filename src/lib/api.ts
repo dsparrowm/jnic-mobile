@@ -666,6 +666,13 @@ export class ApiError extends Error {
   }
 }
 
+class NetworkTimeoutError extends Error {
+  constructor() {
+    super("Network request timed out");
+    this.name = "NetworkTimeoutError";
+  }
+}
+
 function formatApiErrorMessage(body: unknown, fallback: string): string {
   if (!body || typeof body !== "object") return fallback;
   const message = (body as { message?: string | string[] }).message;
@@ -756,6 +763,48 @@ function isPublicApiPath(path: string): boolean {
   return false;
 }
 
+const NETWORK_TIMEOUT_MS = 15000;
+const GET_RETRY_DELAYS_MS = [600, 1400];
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithNetworkTimeout(
+  input: string,
+  options: RequestInit,
+): Promise<Response> {
+  const controller = new AbortController();
+  const callerSignal = options.signal ?? null;
+  let timedOut = false;
+
+  const abortFromCaller = () => controller.abort();
+  if (callerSignal?.aborted) {
+    controller.abort();
+  } else {
+    callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+  }
+
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, NETWORK_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (timedOut && !callerSignal?.aborted) throw new NetworkTimeoutError();
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+    callerSignal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+function isIdempotentMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD";
+}
+
 async function rawRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -767,22 +816,42 @@ async function rawRequest<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  try {
-    const res = await fetch(`${API_URL}${path}`, { ...options, headers });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new ApiError(formatApiErrorMessage(body, res.statusText), res.status);
+  const method = (options.method ?? "GET").toUpperCase();
+  const maxAttempts = isIdempotentMethod(method)
+    ? GET_RETRY_DELAYS_MS.length + 1
+    : 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetchWithNetworkTimeout(`${API_URL}${path}`, {
+        ...options,
+        headers,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new ApiError(formatApiErrorMessage(body, res.statusText), res.status);
+      }
+      if (res.status === 204) return undefined as T;
+      return (await res.json()) as T;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      if (err instanceof Error && err.name === "AbortError") throw err;
+      if (options.signal?.aborted) throw err;
+      if (attempt < maxAttempts) {
+        await wait(GET_RETRY_DELAYS_MS[attempt - 1]);
+        continue;
+      }
+      throw new ApiError(
+        "Can't reach the server. Check your internet connection and try again.",
+        0,
+      );
     }
-    if (res.status === 204) return undefined as T;
-    return res.json() as Promise<T>;
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-    if (err instanceof Error && err.name === "AbortError") throw err;
-    throw new ApiError(
-      "Can't reach the server. Check your internet connection and try again.",
-      0,
-    );
   }
+
+  throw new ApiError(
+    "Can't reach the server. Check your internet connection and try again.",
+    0,
+  );
 }
 
 async function request<T>(
