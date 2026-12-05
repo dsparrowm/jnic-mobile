@@ -22,11 +22,14 @@ export function BottomSheet({
   visible,
   onClose,
   children,
+  footer,
   scrollable = false,
 }: {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
+  /** Fixed bottom action area; kept visible while a scrollable sheet body moves. */
+  footer?: React.ReactNode;
   /** Wrap the body in a ScrollView for form-style sheets. */
   scrollable?: boolean;
 }) {
@@ -69,6 +72,7 @@ export function BottomSheet({
             ) : (
               <View style={styles.body}>{children}</View>
             )}
+            {footer ? <View style={styles.footer}>{footer}</View> : null}
           </View>
         </KeyboardAvoidingView>
       </View>
@@ -102,11 +106,17 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   },
   scroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
   scrollContent: {
     paddingBottom: spacing.lg,
   },
   body: {
     paddingBottom: spacing.sm,
+  },
+  footer: {
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.borderSubtle,
   },
 });

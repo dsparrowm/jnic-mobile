@@ -169,10 +169,31 @@ export function CreateUnitSheet({
     visible={kind !== null}
     onClose={requestClose}
     scrollable
+    footer={
+      <>
+        {formError ? <InlineNotice message={formError} /> : null}
+        <View style={styles.modalActions}>
+          <View style={{ flex: 1 }}>
+            <GhostButton
+              label="Cancel"
+              onPress={requestClose}
+              disabled={busy}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <PrimaryButton
+              label="Create"
+              loading={busy}
+              onPress={() => void submitCreate()}
+            />
+          </View>
+        </View>
+      </>
+    }
   >
     <SheetHeader
       title={`Create ${kind ?? ""}`}
-      subtitle="Add a new unit to the JNIC hierarchy."
+      subtitle="Add this unit to the central territory registry."
       onClose={requestClose}
       closeDisabled={busy}
     />
@@ -356,24 +377,6 @@ export function CreateUnitSheet({
       </>
     ) : null}
 
-    {formError ? <InlineNotice message={formError} /> : null}
-
-    <View style={styles.modalActions}>
-      <View style={{ flex: 1 }}>
-        <GhostButton
-          label="Cancel"
-          onPress={requestClose}
-          disabled={busy}
-        />
-      </View>
-      <View style={{ flex: 1 }}>
-        <PrimaryButton
-          label="Create"
-          loading={busy}
-          onPress={() => void submitCreate()}
-        />
-      </View>
-    </View>
   </BottomSheet>
   );
 }
