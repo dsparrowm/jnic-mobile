@@ -737,8 +737,9 @@ async function refreshAccessToken(): Promise<string | null> {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await expireSession();
+        return null;
       }
-      return null;
+      throw err;
     }
   })().finally(() => {
     refreshPromise = null;
@@ -805,6 +806,10 @@ function isIdempotentMethod(method: string): boolean {
   return method === "GET" || method === "HEAD";
 }
 
+function shouldRetryRequest(path: string, method: string): boolean {
+  return isIdempotentMethod(method) || path === "/auth/login";
+}
+
 async function rawRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -817,7 +822,7 @@ async function rawRequest<T>(
   }
 
   const method = (options.method ?? "GET").toUpperCase();
-  const maxAttempts = isIdempotentMethod(method)
+  const maxAttempts = shouldRetryRequest(path, method)
     ? GET_RETRY_DELAYS_MS.length + 1
     : 1;
   let sawTimeout = false;
