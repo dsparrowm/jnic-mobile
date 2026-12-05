@@ -11,6 +11,7 @@ import {
 } from "@/src/lib/api";
 import { useAuth } from "@/src/lib/session";
 import { friendlyFieldLabel, templateDueLabel, templatePurpose, templateRoute, templateTitle } from "@/src/lib/report-template-labels";
+import { buildTemplatePrefill, hasTemplatePrefill } from "@/src/lib/report-prefill";
 import { Field, GhostButton, PrimaryButton } from "@/src/components/ui";
 import { BottomSheet } from "@/src/components/premium/bottom-sheet";
 import { SheetHeader } from "@/src/components/premium/sheet-header";
@@ -52,6 +53,7 @@ export default function DutiesScreen() {
   const [submitting, setSubmitting] = useState<MyReportTemplate | null>(null);
   const [scopeIdx, setScopeIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [touchedFields, setTouchedFields] = useState<Record<string, true>>({});
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const autoOpened = useRef(false);
@@ -80,10 +82,30 @@ export default function DutiesScreen() {
   );
 
   function openSubmit(t: MyReportTemplate) {
+    const periodKey = periodKeyFor(t.cadence);
     setSubmitting(t);
     setScopeIdx(0);
-    setAnswers({});
+    setTouchedFields({});
+    setAnswers(user ? buildTemplatePrefill(t, t.scopes[0], user, periodKey) : {});
     setFormError(null);
+  }
+
+  function chooseScope(index: number) {
+    setScopeIdx(index);
+    if (!submitting || !user) return;
+    const prefill = buildTemplatePrefill(
+      submitting,
+      submitting.scopes[index],
+      user,
+      periodKeyFor(submitting.cadence),
+    );
+    setAnswers((current) => {
+      const next = { ...current };
+      for (const [key, value] of Object.entries(prefill)) {
+        if (!touchedFields[key]) next[key] = value;
+      }
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -270,12 +292,17 @@ export default function DutiesScreen() {
               )}${templateRoute(submitting) ? ` · ${templateRoute(submitting)}` : ""}`}
               onClose={() => setSubmitting(null)}
             />
+            {hasTemplatePrefill(submitting) ? (
+              <Text style={styles.prefillHint}>
+                Identity, scope and period details are prefilled — edit them only if something is wrong.
+              </Text>
+            ) : null}
             {submitting.scopes.length > 1 ? (
               <View style={styles.scopePicker}>
                 {submitting.scopes.map((s, i) => (
                   <Pressable
                     key={s.label}
-                    onPress={() => setScopeIdx(i)}
+                    onPress={() => chooseScope(i)}
                     style={[
                       styles.scopeChip,
                       i === scopeIdx && styles.scopeChipActive,
@@ -298,9 +325,10 @@ export default function DutiesScreen() {
                 key={f.key}
                 label={friendlyFieldLabel(f.label)}
                 value={answers[f.key] ?? ""}
-                onChangeText={(text: string) =>
-                  setAnswers((a) => ({ ...a, [f.key]: text }))
-                }
+                onChangeText={(text: string) => {
+                  setTouchedFields((current) => ({ ...current, [f.key]: true }));
+                  setAnswers((a) => ({ ...a, [f.key]: text }));
+                }}
                 keyboardType={f.type === "number" ? "numeric" : "default"}
                 multiline={f.type === "textarea"}
               />
@@ -349,6 +377,12 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   scope: { ...typography.caption, color: palette.textMuted },
   dataRow: { ...typography.body, color: palette.textPrimary },
   dataKey: { fontFamily: fonts.medium, textTransform: "capitalize" },
+  prefillHint: {
+    ...typography.caption,
+    color: palette.goldText,
+    lineHeight: 17,
+    marginBottom: spacing.sm,
+  },
   scopePicker: {
     flexDirection: "row",
     flexWrap: "wrap",

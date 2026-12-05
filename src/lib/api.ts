@@ -34,6 +34,7 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
+  phone?: string | null;
   role: Role;
   status: string;
   hrPersonnel?: boolean;
@@ -219,7 +220,15 @@ export interface MyReportTemplate {
   dueDay: number | null;
   fields: ReportTemplateField[];
   directorate: { id: string; name: string };
-  scopes: { serviceUnitId?: string; deskId?: string; label: string }[];
+  scopes: {
+    serviceUnitId?: string;
+    deskId?: string;
+    label: string;
+    unitName?: string;
+    branchName?: string;
+    branchAddress?: string | null;
+    stateName?: string;
+  }[];
 }
 
 export interface TemplateReportReviewRecord {
