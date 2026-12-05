@@ -114,6 +114,7 @@ export default function ProfileScreen() {
         title="Profile"
         subtitle={`${formatRole(profile?.role ?? user?.role ?? "BRANCH_PASTOR")} · JNLOP v${appVersion}`}
         crest={(user?.name ?? "JN").slice(0, 2).toUpperCase()}
+        avatarUrl={previewUri ?? profile?.profilePicUrl ?? user?.profilePicUrl}
         onNotifications={() => router.push("/notifications" as never)}
       />
       <KeyboardAwareScrollView

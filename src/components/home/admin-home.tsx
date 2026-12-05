@@ -207,6 +207,7 @@ export function AdminHome({ user }: { user: AuthUser }) {
         title={user.name}
         subtitle="Administration Directorate (06) · Registry & ICT"
         crest="AD"
+        avatarUrl={user.profilePicUrl}
         unreadCount={data?.unread ?? 0}
         onNotifications={() => router.push("/notifications" as never)}
       />

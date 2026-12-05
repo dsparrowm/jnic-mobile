@@ -179,6 +179,7 @@ export function PastorHome({ user }: { user: AuthUser }) {
             : heroSubtitle
         }
         crest={crest}
+        avatarUrl={user.profilePicUrl}
         unreadCount={data?.recentActivity.unreadCount ?? 0}
         onNotifications={openNotifications}
         synced={!refreshError}

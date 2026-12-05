@@ -111,6 +111,7 @@ function HqHome() {
         title={user?.name ?? "National HQ"}
         subtitle={subtitle}
         crest="HQ"
+        avatarUrl={user?.profilePicUrl}
         unreadCount={data?.recentActivity.unreadCount ?? 0}
         onNotifications={openNotifications}
         synced={!refreshError}

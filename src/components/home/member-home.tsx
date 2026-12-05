@@ -170,6 +170,7 @@ export function MemberHome({ user }: { user: AuthUser }) {
         title={user.name}
         subtitle={directorate?.directorateName ?? "Directorate Workspace"}
         crest="DR"
+        avatarUrl={user.profilePicUrl}
         unreadCount={data?.unread ?? 0}
         onNotifications={openNotifications}
       />
