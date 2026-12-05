@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import {
   Role,
   UserStatus,
@@ -26,9 +25,7 @@ import {
 import { emitSessionExpired } from "./session-events";
 
 const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  (Constants.expoConfig?.extra?.apiUrl as string | undefined) ??
-  "https://jnic-management.onrender.com";
+  process.env.EXPO_PUBLIC_API_URL ?? "https://jnic-management.onrender.com";
 
 export interface AuthUser {
   id: string;
