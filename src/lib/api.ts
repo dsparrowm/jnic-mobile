@@ -764,7 +764,7 @@ function isPublicApiPath(path: string): boolean {
 }
 
 const NETWORK_TIMEOUT_MS = 15000;
-const GET_RETRY_DELAYS_MS = [600, 1400];
+const GET_RETRY_DELAYS_MS = [600, 1400, 3000];
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -820,6 +820,7 @@ async function rawRequest<T>(
   const maxAttempts = isIdempotentMethod(method)
     ? GET_RETRY_DELAYS_MS.length + 1
     : 1;
+  let sawTimeout = false;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
@@ -837,12 +838,15 @@ async function rawRequest<T>(
       if (err instanceof ApiError) throw err;
       if (err instanceof Error && err.name === "AbortError") throw err;
       if (options.signal?.aborted) throw err;
+      if (err instanceof NetworkTimeoutError) sawTimeout = true;
       if (attempt < maxAttempts) {
         await wait(GET_RETRY_DELAYS_MS[attempt - 1]);
         continue;
       }
       throw new ApiError(
-        "Can't reach the server. Check your internet connection and try again.",
+        sawTimeout
+          ? "The server is taking too long to respond. It may be waking up — please try again shortly."
+          : "Can't reach the server. Check your internet connection and try again.",
         0,
       );
     }
