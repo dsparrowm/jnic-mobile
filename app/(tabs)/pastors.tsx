@@ -4,11 +4,11 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ONBOARDABLE_ROLES,
   Role,
@@ -104,6 +104,23 @@ const MEMBER_OFFICES = [
   { value: "DEPUTY_DIRECTOR", label: "Deputy Director" },
 ];
 
+const STATUS_OPTIONS = [
+  { label: "All statuses", value: undefined },
+  { label: "Active", value: UserStatus.ACTIVE },
+  { label: "Pending", value: UserStatus.PENDING },
+  { label: "Deactivated", value: UserStatus.DEACTIVATED },
+];
+
+const ROLE_OPTIONS = [
+  { label: "All roles", value: undefined },
+  { label: "Regional", value: Role.REGIONAL_PASTOR },
+  { label: "State", value: Role.STATE_PASTOR },
+  { label: "Zonal", value: Role.ZONAL_PASTOR },
+  { label: "District", value: Role.DISTRICT_PASTOR },
+  { label: "Branch", value: Role.BRANCH_PASTOR },
+  { label: "Member", value: Role.MEMBER },
+];
+
 
 export default function PastorsScreen() {
   const { palette, styles } = useThemedStyles(createStyles);
@@ -116,6 +133,7 @@ export default function PastorsScreen() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
   const [roleFilter, setRoleFilter] = useState<Role | undefined>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -425,10 +443,16 @@ export default function PastorsScreen() {
     })();
   }
 
+  const activeFilterCount = Number(Boolean(statusFilter)) + Number(Boolean(roleFilter));
+  const activeFilterLabels = [
+    statusFilter ? humanizeStatus(statusFilter) : null,
+    roleFilter ? formatRole(roleFilter) : null,
+  ].filter(Boolean).join(" · ");
+
   return (
     <View style={styles.root}>
       <PremiumHeader
-        title="Pastors"
+        title="People"
         icon="people"
         subtitle={
           summary
@@ -449,46 +473,50 @@ export default function PastorsScreen() {
         }
       />
 
-      <SearchField
-        placeholder="Search name or email"
-        value={search}
-        onChangeText={setSearch}
-      />
-
-      <ChipRow>
-        {[
-          { label: "All", value: undefined },
-          { label: "Active", value: UserStatus.ACTIVE },
-          { label: "Pending", value: UserStatus.PENDING },
-          { label: "Deactivated", value: UserStatus.DEACTIVATED },
-        ].map((opt) => (
-          <Chip
-            key={opt.label}
-            label={opt.label}
-            active={statusFilter === opt.value}
-            onPress={() => setStatusFilter(opt.value)}
+      <View style={styles.searchRow}>
+        <View style={styles.searchGrow}>
+          <SearchField
+            placeholder="Search name or email"
+            value={search}
+            onChangeText={setSearch}
           />
-        ))}
-      </ChipRow>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Filter people"
+          onPress={() => setFiltersOpen(true)}
+          style={({ pressed }) => [
+            styles.filterButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="options-outline" size={21} color={palette.textPrimary} />
+          {activeFilterCount > 0 ? (
+            <View style={styles.filterBadge}>
+              <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
 
-      <ChipRow>
-        {[
-          { label: "All roles", value: undefined },
-          { label: "Regional", value: Role.REGIONAL_PASTOR },
-          { label: "State", value: Role.STATE_PASTOR },
-          { label: "Zonal", value: Role.ZONAL_PASTOR },
-          { label: "District", value: Role.DISTRICT_PASTOR },
-          { label: "Branch", value: Role.BRANCH_PASTOR },
-          { label: "Member", value: Role.MEMBER },
-        ].map((opt) => (
-          <Chip
-            key={opt.label}
-            label={opt.label}
-            active={roleFilter === opt.value}
-            onPress={() => setRoleFilter(opt.value)}
-          />
-        ))}
-      </ChipRow>
+      {activeFilterCount > 0 ? (
+        <View style={styles.activeFilters}>
+          <Text style={styles.activeFiltersText} numberOfLines={1}>
+            {activeFilterLabels}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Clear filters"
+            hitSlop={8}
+            onPress={() => {
+              setStatusFilter(undefined);
+              setRoleFilter(undefined);
+            }}
+          >
+            <Text style={styles.clearFiltersText}>Clear</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {error ? <InlineNotice message={error} /> : null}
 
@@ -565,6 +593,54 @@ export default function PastorsScreen() {
           )}
         />
       )}
+
+      <BottomSheet
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        scrollable
+      >
+        <SheetHeader
+          title="Filter people"
+          subtitle="Narrow the directory only when you need to."
+          onClose={() => setFiltersOpen(false)}
+        />
+        {activeFilterCount > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset filters"
+            hitSlop={8}
+            onPress={() => {
+              setStatusFilter(undefined);
+              setRoleFilter(undefined);
+            }}
+            style={styles.resetInline}
+          >
+            <Text style={styles.clearFiltersText}>Reset filters</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.filterSection}>Status</Text>
+        <ChipRow wrap>
+          {STATUS_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.label}
+              label={opt.label}
+              active={statusFilter === opt.value}
+              onPress={() => setStatusFilter(opt.value)}
+            />
+          ))}
+        </ChipRow>
+        <Text style={styles.filterSection}>Role</Text>
+        <ChipRow wrap>
+          {ROLE_OPTIONS.map((opt) => (
+            <Chip
+              key={opt.label}
+              label={opt.label}
+              active={roleFilter === opt.value}
+              onPress={() => setRoleFilter(opt.value)}
+            />
+          ))}
+        </ChipRow>
+      </BottomSheet>
 
       <BottomSheet
         visible={onboardOpen}
@@ -859,12 +935,71 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
     backgroundColor: palette.bgBase,
     paddingHorizontal: layout.screenPad,
   },
-  toolbar: {
+  searchRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
     marginBottom: spacing.sm,
-    marginTop: spacing.xs,
+  },
+  searchGrow: {
+    flex: 1,
+  },
+  filterButton: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.bgSurface,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  filterBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.gold,
+    paddingHorizontal: 4,
+  },
+  filterBadgeText: {
+    ...typography.overline,
+    color: palette.goldForeground,
+    fontSize: 9,
+  },
+  activeFilters: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  activeFiltersText: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    flex: 1,
+  },
+  clearFiltersText: {
+    ...typography.footnote,
+    color: palette.goldText,
+    fontWeight: "700",
+  },
+  resetInline: {
+    alignSelf: "flex-end",
+    minHeight: 32,
+    justifyContent: "center",
+  },
+  filterSection: {
+    ...typography.overline,
+    color: palette.textMuted,
+    marginBottom: spacing.sm,
+    marginTop: spacing.sm,
+    textTransform: "uppercase",
   },
   onboardBtn: {
     backgroundColor: palette.gold,
@@ -877,21 +1012,6 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
     fontWeight: "700",
     color: palette.textPrimary,
   },
-  search: {
-    ...typography.body,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    marginBottom: spacing.sm,
-    color: palette.textPrimary,
-    backgroundColor: palette.bgSurface,
-  },
-  chipRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingBottom: spacing.sm,
-  },
-
   fieldCaption: {
     ...typography.caption,
     color: palette.textMuted,
