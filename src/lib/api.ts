@@ -479,6 +479,43 @@ export interface TerritorialEscalationListResponse {
   counts: { open: number; resolved: number };
 }
 
+
+
+export type ReportingFollowupStatus = "DUE" | "LATE" | "ESCALATED" | "ACKNOWLEDGED" | "CLOSED";
+export type ReportingCycleType = "WEEKLY_B1" | "MONTHLY_B4";
+
+export interface ReportingFollowupRecord {
+  id: string;
+  cycleType: ReportingCycleType;
+  status: ReportingFollowupStatus;
+  subjectScopeType: string;
+  subjectScopeId: string;
+  subjectLabel: string;
+  periodKey: string;
+  dueAt: string;
+  lateAfter: string;
+  ownerScopeType: string;
+  ownerScopeId: string;
+  ownerLabel: string;
+  actionable: boolean;
+  acknowledgedByName: string | null;
+  acknowledgedAt: string | null;
+  escalatedByName: string | null;
+  escalatedAt: string | null;
+  escalationNote: string | null;
+  closureReason: "FILED" | "MANUAL" | null;
+  closureNote: string | null;
+  closedByName: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportingFollowupListResponse {
+  items: ReportingFollowupRecord[];
+  counts: { open: number; late: number };
+}
+
 export interface MonthlySummaryPendingResponse {
   items: MonthlySummaryRecord[];
 }
@@ -1108,6 +1145,23 @@ export const api = {
     }),
   escalateEscalation: (id: string, escalationNote?: string) =>
     request<TerritorialEscalationRecord>(`/escalations/${id}/escalate`, {
+      method: "POST",
+      body: JSON.stringify({ escalationNote }),
+    }),
+
+  listReportingFollowups: (status?: ReportingFollowupStatus) =>
+    request<ReportingFollowupListResponse>(
+      `/reporting-followups${status ? `?status=${status}` : ""}`,
+    ),
+  acknowledgeReportingFollowup: (id: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/acknowledge`, { method: "POST" }),
+  closeReportingFollowup: (id: string, closureNote: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/close`, {
+      method: "POST",
+      body: JSON.stringify({ closureNote }),
+    }),
+  escalateReportingFollowup: (id: string, escalationNote?: string) =>
+    request<ReportingFollowupRecord>(`/reporting-followups/${id}/escalate`, {
       method: "POST",
       body: JSON.stringify({ escalationNote }),
     }),

@@ -200,6 +200,7 @@ export function canAccessRoute(user: AuthUser | null, pathname: string): boolean
   if (path === "/library" || path.startsWith("/library/")) return !isAdmin(user) && !isLeadPastor(user);
   if (path === "/weekly/submit" || path.startsWith("/weekly/submit/")) return canSubmitWeekly(user);
   if (path === "/weekly/escalations" || path.startsWith("/weekly/escalations/")) return canAccessEscalations(user);
+  if (path === "/weekly/reporting-followups" || path.startsWith("/weekly/reporting-followups/")) return canAccessEscalations(user);
   if (path.startsWith("/directorates/")) {
     const directorateId = decodeURIComponent(path.split("/")[2] ?? "");
     return (

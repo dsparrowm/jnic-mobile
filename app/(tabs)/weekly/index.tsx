@@ -453,6 +453,30 @@ export default function WeeklyIndexScreen() {
             </SurfaceCard>
           ) : null}
 
+          {showTerritory && !loading && canAccessEscalations(user) ? (
+            <SurfaceCard style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open reporting follow-up queue"
+                style={styles.row}
+                onPress={() => router.push("/weekly/reporting-followups" as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>Reporting follow-up</Text>
+                  <Text style={styles.cardTitle}>Late and missing reports</Text>
+                  <Text style={styles.captionLine}>
+                    Track due reports, acknowledge follow-up and escalate upward
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={palette.textMuted}
+                />
+              </Pressable>
+            </SurfaceCard>
+          ) : null}
+
           {showTerritory && !loading && canOpenMonthlySummaries ? (
             <SurfaceCard style={styles.card}>
               <Pressable

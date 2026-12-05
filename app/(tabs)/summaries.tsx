@@ -56,8 +56,9 @@ export default function SummariesScreen() {
   const now = new Date();
   const router = useRouter();
   const { user } = useAuth();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const filingMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const [month, setMonth] = useState(filingMonth.getMonth() + 1);
+  const [year, setYear] = useState(filingMonth.getFullYear());
   const [items, setItems] = useState<MonthlySummaryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,10 +80,15 @@ export default function SummariesScreen() {
   const [plansNote, setPlansNote] = useState("");
   const [saving, setSaving] = useState(false);
 
+  function filingOpen(item: MonthlySummaryRecord): boolean {
+    return Date.now() >= Date.UTC(item.year, item.month, 1);
+  }
+
   // Acting seats: a higher-scope pastor carrying a lower scope id files for it
   // (e.g. a regional pastor with a stateId files that state's B4).
   function canFile(item: MonthlySummaryRecord): boolean {
     if (!user) return false;
+    if (!filingOpen(item)) return false;
     if (item.filing?.filedAt) return false;
     if (item.scopeType === "ZONE") {
       return isZonalPastor(user) && user.zoneId === item.scopeId;
@@ -116,6 +122,7 @@ export default function SummariesScreen() {
   }
 
   function statusLabel(item: MonthlySummaryRecord): string {
+    if (!filingOpen(item) && !item.filing?.filedAt) return "Month in progress";
     if (item.scopeType === "HQ") {
       if (!item.filing?.filedAt) return "B4 due";
       return item.status === "APPROVED" ? "Approved" : "Awaiting lead approval";
@@ -123,7 +130,8 @@ export default function SummariesScreen() {
     return item.filing?.filedAt ? "B4 filed" : "B4 due";
   }
 
-  function statusTone(item: MonthlySummaryRecord): "success" | "warning" {
+  function statusTone(item: MonthlySummaryRecord): "success" | "warning" | "info" {
+    if (!filingOpen(item) && !item.filing?.filedAt) return "info";
     if (item.scopeType === "HQ") {
       return item.filing?.filedAt && item.status === "APPROVED" ? "success" : "warning";
     }
@@ -262,7 +270,9 @@ export default function SummariesScreen() {
             {item.filing?.filedAt
               ? `B4 filed by ${item.filing.filedByName ?? "scope pastor"}`
               : ownsScope(item)
-                ? "Your B4 is not filed"
+                ? filingOpen(item)
+                  ? "Your B4 is not filed"
+                  : "B4 opens after month-end"
                 : "B4 not filed"}
           </Text>
         ) : null}
