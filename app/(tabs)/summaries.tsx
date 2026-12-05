@@ -65,7 +65,17 @@ export default function SummariesScreen() {
   const [filing, setFiling] = useState<MonthlySummaryRecord | null>(null);
   const [reviewing, setReviewing] = useState<MonthlySummaryRecord | null>(null);
   const [newChurches, setNewChurches] = useState("");
+  const [newMembers, setNewMembers] = useState("");
+  const [outreachNote, setOutreachNote] = useState("");
+  const [pastorTransfers, setPastorTransfers] = useState("");
+  const [pastorVacancies, setPastorVacancies] = useState("");
+  const [personnelNote, setPersonnelNote] = useState("");
+  const [welfareCasesOpen, setWelfareCasesOpen] = useState("");
+  const [welfareCasesResolved, setWelfareCasesResolved] = useState("");
   const [welfareNote, setWelfareNote] = useState("");
+  const [challengesNote, setChallengesNote] = useState("");
+  const [supportRequestNote, setSupportRequestNote] = useState("");
+  const [sensitiveNote, setSensitiveNote] = useState("");
   const [plansNote, setPlansNote] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -140,12 +150,34 @@ export default function SummariesScreen() {
   }
 
   function openFiling(item: MonthlySummaryRecord) {
+    const filingData = item.filing;
+    const count = (value?: number) => (value ? String(value) : "");
     setFiling(item);
-    setNewChurches(
-      item.filing?.newChurches ? String(item.filing.newChurches) : "",
-    );
-    setWelfareNote(item.filing?.welfareNote ?? "");
-    setPlansNote(item.filing?.plansNote ?? "");
+    setNewChurches(count(filingData?.newChurches));
+    setNewMembers(count(filingData?.newMembers));
+    setOutreachNote(filingData?.outreachNote ?? "");
+    setPastorTransfers(count(filingData?.pastorTransfers));
+    setPastorVacancies(count(filingData?.pastorVacancies));
+    setPersonnelNote(filingData?.personnelNote ?? "");
+    setWelfareCasesOpen(count(filingData?.welfareCasesOpen));
+    setWelfareCasesResolved(count(filingData?.welfareCasesResolved));
+    setWelfareNote(filingData?.welfareNote ?? "");
+    setChallengesNote(filingData?.challengesNote ?? "");
+    setSupportRequestNote(filingData?.supportRequestNote ?? "");
+    setSensitiveNote(filingData?.sensitiveNote ?? "");
+    setPlansNote(filingData?.plansNote ?? "");
+  }
+
+  function countLabel(count: number, singular: string, plural?: string): string {
+    return `${count} ${count === 1 ? singular : plural ?? `${singular}s`}`;
+  }
+
+  function optionalCount(value: string): number | undefined {
+    return value.trim() ? Number(value.trim()) : undefined;
+  }
+
+  function optionalNote(value: string): string | undefined {
+    return value.trim() || undefined;
   }
 
   async function sendFiling() {
@@ -153,9 +185,19 @@ export default function SummariesScreen() {
     setSaving(true);
     try {
       await api.fileMonthlySummary(filing.id, {
-        newChurches: newChurches.trim() ? Number(newChurches.trim()) : undefined,
-        welfareNote: welfareNote.trim() || undefined,
-        plansNote: plansNote.trim() || undefined,
+        newChurches: optionalCount(newChurches),
+        newMembers: optionalCount(newMembers),
+        outreachNote: optionalNote(outreachNote),
+        pastorTransfers: optionalCount(pastorTransfers),
+        pastorVacancies: optionalCount(pastorVacancies),
+        personnelNote: optionalNote(personnelNote),
+        welfareCasesOpen: optionalCount(welfareCasesOpen),
+        welfareCasesResolved: optionalCount(welfareCasesResolved),
+        welfareNote: optionalNote(welfareNote),
+        challengesNote: optionalNote(challengesNote),
+        supportRequestNote: optionalNote(supportRequestNote),
+        sensitiveNote: optionalNote(sensitiveNote),
+        plansNote: optionalNote(plansNote),
       });
       setFiling(null);
       await load();
@@ -392,15 +434,44 @@ export default function SummariesScreen() {
                 <Text style={styles.detailText}>
                   Filed by {reviewing.filing.filedByName ?? "scope pastor"}
                 </Text>
-                <Text style={styles.detailLabel}>New churches planted</Text>
+                <Text style={styles.detailLabel}>Growth and outreach</Text>
                 <Text style={styles.detailText}>
-                  {reviewing.filing.newChurches ?? 0}
+                  {reviewing.filing.newChurches ?? 0} new churches · {reviewing.filing.newMembers ?? 0} new members
                 </Text>
-                <Text style={styles.detailLabel}>Welfare notes</Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.outreachNote?.trim() || "No outreach narrative supplied."}
+                </Text>
+
+                <Text style={styles.detailLabel}>Pastoral personnel</Text>
+                <Text style={styles.detailText}>
+                  {countLabel(reviewing.filing.pastorTransfers ?? 0, "transfer")} · {countLabel(reviewing.filing.pastorVacancies ?? 0, "vacancy", "vacancies")}
+                </Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.personnelNote?.trim() || "No personnel movement note supplied."}
+                </Text>
+
+                <Text style={styles.detailLabel}>Welfare</Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.welfareCasesOpen ?? 0} open · {reviewing.filing.welfareCasesResolved ?? 0} resolved
+                </Text>
                 <Text style={styles.detailText}>
                   {reviewing.filing.welfareNote?.trim() || "No welfare note supplied."}
                 </Text>
-                <Text style={styles.detailLabel}>Plans</Text>
+
+                <Text style={styles.detailLabel}>Challenges and HQ support</Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.challengesNote?.trim() || "No challenges supplied."}
+                </Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.supportRequestNote?.trim() || "No support request supplied."}
+                </Text>
+
+                <Text style={styles.detailLabel}>Confidential matters</Text>
+                <Text style={styles.detailText}>
+                  {reviewing.filing.sensitiveNote?.trim() || "No sensitive matter supplied."}
+                </Text>
+
+                <Text style={styles.detailLabel}>Plans for next quarter</Text>
                 <Text style={styles.detailText}>
                   {reviewing.filing.plansNote?.trim() || "No plans supplied."}
                 </Text>
@@ -440,10 +511,64 @@ export default function SummariesScreen() {
               subtitle={`${filing.scopeName ?? filing.scopeType} · ${MONTH_NAMES[filing.month - 1]} ${filing.year}`}
               onClose={() => setFiling(null)}
             />
+            <Text style={styles.formSection}>Growth and outreach</Text>
             <Field
               label="New churches planted"
               value={newChurches}
               onChangeText={setNewChurches}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
+            <Field
+              label="New members"
+              value={newMembers}
+              onChangeText={setNewMembers}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
+            <Field
+              label="Outreach and church planting"
+              value={outreachNote}
+              onChangeText={setOutreachNote}
+              multiline
+              placeholder="New churches, outreach cells, mission work…"
+            />
+
+            <Text style={styles.formSection}>Pastoral personnel</Text>
+            <Field
+              label="Pastor transfers"
+              value={pastorTransfers}
+              onChangeText={setPastorTransfers}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
+            <Field
+              label="Vacant pastoral seats"
+              value={pastorVacancies}
+              onChangeText={setPastorVacancies}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
+            <Field
+              label="Personnel movement"
+              value={personnelNote}
+              onChangeText={setPersonnelNote}
+              multiline
+              placeholder="Transfers, vacancies, deployment needs…"
+            />
+
+            <Text style={styles.formSection}>Welfare</Text>
+            <Field
+              label="Open welfare cases"
+              value={welfareCasesOpen}
+              onChangeText={setWelfareCasesOpen}
+              keyboardType="number-pad"
+              placeholder="0"
+            />
+            <Field
+              label="Resolved welfare cases"
+              value={welfareCasesResolved}
+              onChangeText={setWelfareCasesResolved}
               keyboardType="number-pad"
               placeholder="0"
             />
@@ -454,8 +579,38 @@ export default function SummariesScreen() {
               multiline
               placeholder="Pastoral care, welfare concerns…"
             />
+
+            <Text style={styles.formSection}>Challenges and HQ support</Text>
             <Field
-              label="Plans for next month"
+              label="Challenges"
+              value={challengesNote}
+              onChangeText={setChallengesNote}
+              multiline
+              placeholder="Major obstacles affecting the territory…"
+            />
+            <Field
+              label="Support requested from HQ"
+              value={supportRequestNote}
+              onChangeText={setSupportRequestNote}
+              multiline
+              placeholder="Training, workers, materials, intervention…"
+            />
+
+            <Text style={styles.formSection}>Confidential matters</Text>
+            <Text style={styles.formHelp}>
+              Keep sensitive or disciplinary matters separate here. Avoid unnecessary identifying details.
+            </Text>
+            <Field
+              label="Sensitive matters"
+              value={sensitiveNote}
+              onChangeText={setSensitiveNote}
+              multiline
+              placeholder="Confidential disciplinary or sensitive matters…"
+            />
+
+            <Text style={styles.formSection}>Next quarter</Text>
+            <Field
+              label="Plans for next quarter"
               value={plansNote}
               onChangeText={setPlansNote}
               multiline
@@ -604,6 +759,19 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
     ...typography.caption,
     fontWeight: "700",
     color: palette.goldForeground,
+  },
+  formSection: {
+    ...typography.caption,
+    color: palette.goldText,
+    fontWeight: "700",
+    marginTop: spacing.sm,
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
+  },
+  formHelp: {
+    ...typography.footnote,
+    color: palette.textMuted,
+    lineHeight: 18,
   },
   filingSheet: {
     gap: spacing.sm,

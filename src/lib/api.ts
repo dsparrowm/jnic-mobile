@@ -369,7 +369,17 @@ export interface OrgTreeResponse {
 
 export interface MonthlySummaryFiling {
   newChurches: number;
+  newMembers?: number;
+  outreachNote?: string | null;
+  pastorTransfers?: number;
+  pastorVacancies?: number;
+  personnelNote?: string | null;
+  welfareCasesOpen?: number;
+  welfareCasesResolved?: number;
   welfareNote: string | null;
+  challengesNote?: string | null;
+  supportRequestNote?: string | null;
+  sensitiveNote?: string | null;
   plansNote: string | null;
   filedAt: string | null;
   filedByName: string | null;
@@ -1017,7 +1027,21 @@ export const api = {
     }),
   fileMonthlySummary: (
     id: string,
-    body: { newChurches?: number; welfareNote?: string; plansNote?: string },
+    body: {
+      newChurches?: number;
+      newMembers?: number;
+      outreachNote?: string;
+      pastorTransfers?: number;
+      pastorVacancies?: number;
+      personnelNote?: string;
+      welfareCasesOpen?: number;
+      welfareCasesResolved?: number;
+      welfareNote?: string;
+      challengesNote?: string;
+      supportRequestNote?: string;
+      sensitiveNote?: string;
+      plansNote?: string;
+    },
   ) =>
     request<{ id: string; status: string }>(`/summaries/monthly/${id}/file`, {
       method: "POST",
