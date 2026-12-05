@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAwareScrollView } from "@/src/components/ui";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -81,9 +81,11 @@ export default function DutiesScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   function openSubmit(t: MyReportTemplate) {
     setSubmitting(t);
@@ -126,15 +128,6 @@ export default function DutiesScreen() {
     }
   }
 
-  async function review(reportId: string) {
-    try {
-      await api.reviewTemplateReport(reportId);
-      await load();
-    } catch {
-      setError("Could not record the review.");
-    }
-  }
-
   if (!user) return null;
 
   return (
@@ -150,6 +143,47 @@ export default function DutiesScreen() {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         >
           {error ? <InlineNotice message={error} /> : null}
+
+          {queue.length > 0 ? (
+            <>
+              <SectionHeader title="Needs my review" meta={`${queue.length} waiting`} />
+              {queue.map((r) => (
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Review ${r.template.name}`}
+                  onPress={() => router.push(`/directorate-report/${r.id}` as never)}
+                  style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
+                >
+                  <SurfaceCard style={styles.card}>
+                    <View style={styles.cardTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cardTitle}>
+                          {r.template.code} — {r.template.name}
+                        </Text>
+                        <Text style={styles.cardMeta}>
+                          {r.template.directorate.name} · {r.periodKey}
+                          {r.serviceUnit
+                            ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
+                            : r.desk
+                              ? ` · ${r.desk.name}`
+                              : ""}
+                        </Text>
+                        <Text style={styles.scope}>
+                          Submitted by {r.submittedBy?.name ?? "directorate member"}
+                        </Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+                    </View>
+                    <View style={styles.reviewCta}>
+                      <Text style={styles.reviewCtaText}>Review report</Text>
+                      <Ionicons name="arrow-forward" size={15} color={palette.goldText} />
+                    </View>
+                  </SurfaceCard>
+                </Pressable>
+              ))}
+            </>
+          ) : null}
 
           <SectionHeader title="Due from me" />
           {templates.length === 0 ? (
@@ -192,48 +226,34 @@ export default function DutiesScreen() {
             ))
           )}
 
-          {queue.length > 0 ? (
-            <>
-              <SectionHeader title="Awaiting my review" />
-              {queue.map((r) => (
-                <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {r.template.code} — {r.template.name}
-                  </Text>
-                  <Text style={styles.cardMeta}>
-                    {r.template.directorate.name} · {r.periodKey}
-                    {r.serviceUnit
-                      ? ` · ${r.serviceUnit.unitType.name}, ${r.serviceUnit.branch.name}`
-                      : ""}
-                    {r.submittedBy ? ` · by ${r.submittedBy.name}` : ""}
-                  </Text>
-                  {Object.entries(r.data ?? {}).map(([k, v]) => (
-                    <Text key={k} style={styles.dataRow}>
-                      <Text style={styles.dataKey}>{k.replace(/_/g, " ")}:</Text>{" "}
-                      {String(v)}
-                    </Text>
-                  ))}
-                  <PrimaryButton
-                    label="Mark reviewed"
-                    onPress={() => void review(r.id)}
-                  />
-                </SurfaceCard>
-              ))}
-            </>
-          ) : null}
-
           {mine.length > 0 ? (
             <>
               <SectionHeader title="My submissions" />
               {mine.map((r) => (
-                <SurfaceCard key={r.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>
-                    {r.template.code} — {r.periodKey}
-                  </Text>
-                  <Text style={styles.cardMeta}>
-                    {r.template.directorate.name} · {r.status.replace(/_/g, " ")}
-                  </Text>
-                </SurfaceCard>
+                <Pressable
+                  key={r.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${r.template.name} submission`}
+                  onPress={() => router.push(`/directorate-report/${r.id}` as never)}
+                  style={({ pressed }) => [styles.pressCard, pressed && styles.pressed]}
+                >
+                  <SurfaceCard style={styles.card}>
+                    <View style={styles.cardTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cardTitle}>
+                          {r.template.code} — {r.periodKey}
+                        </Text>
+                        <Text style={styles.cardMeta}>
+                          {r.template.directorate.name} · {r.status.replace(/_/g, " ").toLowerCase()}
+                        </Text>
+                        {r.status === "RETURNED" ? (
+                          <Text style={styles.returnedText}>Correction requested — tap to fix and resubmit</Text>
+                        ) : null}
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={palette.textMuted} />
+                    </View>
+                  </SurfaceCard>
+                </Pressable>
               ))}
             </>
           ) : null}
@@ -307,6 +327,21 @@ const createStyles = (palette: ThemeColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bgBase },
   content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   card: { padding: spacing.md, gap: spacing.xs },
+  pressCard: { borderRadius: radius.lg },
+  pressed: { opacity: 0.86 },
+  reviewCta: {
+    marginTop: spacing.xs,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: palette.goldSoft,
+  },
+  reviewCtaText: { ...typography.caption, color: palette.goldText, fontFamily: fonts.semibold },
+  returnedText: { ...typography.caption, color: palette.warning, fontFamily: fonts.medium },
   cardTop: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   cardTitle: {
     fontFamily: fonts.semibold,
