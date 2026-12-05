@@ -25,6 +25,7 @@ import {
 } from "@repo/types";
 import { api, ApiError, type MyReportTemplate } from "@/src/lib/api";
 import {
+  canAccessCouncil,
   canAccessEscalations,
   canAccessSummaries,
   canSubmitWeekly,
@@ -466,6 +467,30 @@ export default function WeeklyIndexScreen() {
                   <Text style={styles.cardTitle}>Late and missing reports</Text>
                   <Text style={styles.captionLine}>
                     Track due reports, acknowledge follow-up and escalate upward
+                  </Text>
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={palette.textMuted}
+                />
+              </Pressable>
+            </SurfaceCard>
+          ) : null}
+
+          {!loading && canAccessCouncil(user) ? (
+            <SurfaceCard style={styles.card}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open quarterly council review"
+                style={styles.row}
+                onPress={() => router.push("/council" as never)}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.kicker}>Quarterly council</Text>
+                  <Text style={styles.cardTitle}>B5 review and follow-up</Text>
+                  <Text style={styles.captionLine}>
+                    Council dashboard, minutes, decisions and assigned follow-up
                   </Text>
                 </View>
                 <Ionicons

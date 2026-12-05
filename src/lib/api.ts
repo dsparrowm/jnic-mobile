@@ -516,6 +516,48 @@ export interface ReportingFollowupListResponse {
   counts: { open: number; late: number };
 }
 
+
+
+export type CouncilActionKind = "DECISION" | "RESOLUTION" | "FOLLOW_UP";
+export type CouncilActionStatus = "OPEN" | "IN_PROGRESS" | "COMPLETED";
+
+export interface CouncilActionRecord {
+  id: string;
+  kind: CouncilActionKind;
+  title: string;
+  details: string | null;
+  owner: { id: string; name: string; role: Role };
+  dueDate: string;
+  status: CouncilActionStatus;
+  completionNote: string | null;
+  completedByName: string | null;
+  completedAt: string | null;
+  createdByName: string;
+  createdAt: string;
+  canUpdate: boolean;
+}
+
+export interface CouncilWorkflowResponse {
+  quarter: number;
+  year: number;
+  canManage: boolean;
+  meeting: {
+    id: string;
+    minutes: string | null;
+    createdByName: string;
+    updatedAt: string;
+  } | null;
+  actions: CouncilActionRecord[];
+}
+
+export interface CouncilOwnerRecord {
+  id: string;
+  name: string;
+  role: Role;
+  office: string | null;
+  directorateName: string | null;
+}
+
 export interface MonthlySummaryPendingResponse {
   items: MonthlySummaryRecord[];
 }
@@ -1164,6 +1206,45 @@ export const api = {
     request<ReportingFollowupRecord>(`/reporting-followups/${id}/escalate`, {
       method: "POST",
       body: JSON.stringify({ escalationNote }),
+    }),
+
+  getCouncilWorkflow: (quarter: number, year: number) =>
+    request<CouncilWorkflowResponse>(`/council?quarter=${quarter}&year=${year}`),
+  listCouncilOwners: () =>
+    request<{ items: CouncilOwnerRecord[] }>("/council/owners"),
+  saveCouncilMinutes: (data: { quarter: number; year: number; minutes: string }) =>
+    request<CouncilWorkflowResponse>("/council/minutes", {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  createCouncilAction: (data: {
+    quarter: number;
+    year: number;
+    kind: CouncilActionKind;
+    title: string;
+    details?: string;
+    ownerId: string;
+    dueDate: string;
+  }) =>
+    request<CouncilWorkflowResponse>("/council/actions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateCouncilAction: (
+    id: string,
+    data: Partial<{
+      kind: CouncilActionKind;
+      title: string;
+      details: string;
+      ownerId: string;
+      dueDate: string;
+      status: CouncilActionStatus;
+      completionNote: string;
+    }>,
+  ) =>
+    request<CouncilWorkflowResponse>(`/council/actions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
     }),
 
   listMonthlySummaries: (month: number, year: number) => {
