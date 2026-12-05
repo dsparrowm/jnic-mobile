@@ -382,6 +382,7 @@ export interface MonthlySummaryRecord {
   scopeType: string;
   scopeId: string | null;
   scopeName?: string;
+  scopeRelation?: "own" | "incoming";
   status: string;
   returnNote?: string | null;
   returnedAt?: string | null;
